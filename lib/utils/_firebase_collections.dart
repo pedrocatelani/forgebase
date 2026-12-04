@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:forgebase/utils/dok_api.dart';
 import 'package:forgebase/utils/language.dart';
@@ -45,6 +46,8 @@ class FirebaseColletion {
     Map<String, dynamic> deckData,
   ) async {
     deckData['user_email'] = userEmail;
+    deckData['owner_name'] =
+        FirebaseAuth.instance.currentUser?.displayName ?? '';
 
     await _db.collection('decks').doc(deckId).set(deckData);
   }
@@ -89,8 +92,76 @@ class FirebaseColletion {
     final querySnapshot =
         await decksReference.where('user_email', isEqualTo: userEmail).get();
     for (final doc in querySnapshot.docs) {
-      await decksReference.doc(doc.id).update({'user_email': ''});
+      await decksReference.doc(doc.id).update({
+        'user_email': '',
+        'owner_name': '',
+      });
     }
+  }
+
+  Future<void> syncOwnerName(
+    String userEmail,
+    String name, {
+    List<QueryDocumentSnapshot<Map<String, dynamic>>>? docs,
+  }) async {
+    docs ??=
+        (await _db
+                .collection('decks')
+                .where('user_email', isEqualTo: userEmail)
+                .get())
+            .docs;
+
+    final batch = _db.batch();
+    var changes = 0;
+    for (final doc in docs) {
+      if (doc.data()['owner_name'] != name) {
+        batch.update(doc.reference, {'owner_name': name});
+        changes++;
+      }
+    }
+    if (changes > 0) await batch.commit();
+  }
+
+  Future<bool> rebuildDeck(
+    String deckId,
+    String userEmail,
+    BuildContext context,
+  ) async {
+    try {
+      final apiKey = await getApiKey(userEmail);
+      final result = await dokApi.getStatistics(deckId, apiKey);
+      if (result['status'] == 200) {
+        await insertDeck(
+          userEmail,
+          deckId,
+          Map<String, dynamic>.from(result['deck']),
+        );
+        if (context.mounted) {
+          _showSnackBar(context, translate('FIREBASE.DECK_REBUILT'));
+        }
+        return true;
+      }
+      if (context.mounted) {
+        _showSnackBar(
+          context,
+          translate(
+            'FIREBASE.DECK_REBUILD_ERROR',
+            namedArgs: {'status': result['status'].toString()},
+          ),
+        );
+      }
+    } catch (e) {
+      if (context.mounted) {
+        _showSnackBar(
+          context,
+          translate(
+            'FIREBASE.DECK_REBUILD_ERROR',
+            namedArgs: {'status': e.toString()},
+          ),
+        );
+      }
+    }
+    return false;
   }
 
   Future<void> deleteUserDocument(String userEmail) async {
@@ -144,6 +215,7 @@ class FirebaseColletion {
         if (doc['user_email'] == '') {
           await _db.collection('decks').doc(dokiD).update({
             'user_email': userEmail,
+            'owner_name': FirebaseAuth.instance.currentUser?.displayName ?? '',
           });
           _showSnackBar(context, translate('FIREBASE.ABANDONED_DECK_FOUND'));
           return true;
@@ -271,9 +343,9 @@ class FirebaseColletion {
         SnackBar(content: Text(translate('FIREBASE.DECKS_SYNCED'))),
       );
     } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(translate('FIREBASE.SYNC_ERROR'))),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(translate('FIREBASE.SYNC_ERROR'))));
     }
 
     return 0;

@@ -1,9 +1,16 @@
+import 'dart:math';
+
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
-import 'package:forgebase/components/cardgradient.dart';
+import 'package:forgebase/components/card_image_dialog.dart';
 import 'package:forgebase/components/crystal_nav_bar.dart';
-import 'package:forgebase/components/infocard.dart';
+import 'package:forgebase/components/house_avatar.dart';
+import 'package:forgebase/components/stat_icon.dart';
+import 'package:forgebase/utils/_firebase_collections.dart';
 import 'package:forgebase/utils/_get_info.dart';
+import 'package:forgebase/utils/deck_format.dart';
 import 'package:forgebase/utils/translate.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 enum _SelectedTab { home, user, settings }
 
@@ -16,14 +23,32 @@ class DeckPage extends StatefulWidget {
 
 class _DeckPageState extends State<DeckPage> {
   Map<String, dynamic>? deckInfo;
+  String _deckId = '';
+  bool _rebuilding = false;
+
+  bool get _isOwner {
+    final email = FirebaseAuth.instance.currentUser?.email;
+    return email != null && deckInfo?['user_email'] == email;
+  }
 
   Future<void> fetchDeckInfo(String deckId) async {
     final getinfo = GetInfo();
 
     final result = await getinfo.getDeckStatistics(deckId);
+    if (!mounted) return;
     setState(() {
       deckInfo = result;
     });
+  }
+
+  Future<void> _rebuild() async {
+    if (_rebuilding) return;
+    final email = FirebaseAuth.instance.currentUser?.email;
+    if (email == null) return;
+    setState(() => _rebuilding = true);
+    final ok = await FirebaseColletion().rebuildDeck(_deckId, email, context);
+    if (ok) await fetchDeckInfo(_deckId);
+    if (mounted) setState(() => _rebuilding = false);
   }
 
   @override
@@ -32,18 +57,18 @@ class _DeckPageState extends State<DeckPage> {
     Future.delayed(Duration.zero, () {
       final args =
           ModalRoute.of(context)!.settings.arguments as Map<String, dynamic>;
-      final String deckId = args['id'];
-      fetchDeckInfo(deckId);
+      _deckId = args['id'];
+      fetchDeckInfo(_deckId);
     });
   }
 
   @override
   Widget build(BuildContext context) {
-    _SelectedTab _selectedTab = _SelectedTab.user;
+    _SelectedTab selectedTab = _SelectedTab.user;
 
-    void _onTapChange(int index) {
+    void onTapChange(int index) {
       setState(() {
-        _selectedTab = _SelectedTab.values[index];
+        selectedTab = _SelectedTab.values[index];
       });
 
       Navigator.pushReplacementNamed(
@@ -56,285 +81,729 @@ class _DeckPageState extends State<DeckPage> {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
 
+    final deck = deckInfo!;
+
     return Scaffold(
-      body: Stack(
+      extendBody: true,
+      body: Container(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [Color(0xFF2B1F4A), Color(0xFF1C1B22), Color(0xFF1C1B22)],
+            stops: [0, 0.22, 1],
+          ),
+        ),
+        child: SafeArea(
+          bottom: false,
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 140),
+            children: [
+              _header(deck),
+              const SizedBox(height: 16),
+              _sasEquation(deck),
+              const SizedBox(height: 28),
+              _sectionTitle('DECK.PROFILE'),
+              const SizedBox(height: 12),
+              _radar(deck),
+              const SizedBox(height: 28),
+              _sectionTitle('DECK.HOUSES'),
+              const SizedBox(height: 12),
+              if (_isOwner && _lacksCardData(deck)) _rebuildHint(),
+              _houses(deck),
+              const SizedBox(height: 4),
+              _counts(deck),
+              const SizedBox(height: 28),
+              _sectionTitle('DECK.ALL_TRAITS'),
+              const SizedBox(height: 12),
+              _allTraits(deck),
+            ],
+          ),
+        ),
+      ),
+      bottomNavigationBar: ForgebaseCrystalNavigationBar(
+        currentIndex: _SelectedTab.values.indexOf(selectedTab),
+        onTap: onTapChange,
+      ),
+    );
+  }
+
+  Widget _sectionTitle(String key) {
+    return Text(
+      translate(key),
+      style: GoogleFonts.cinzel(fontSize: 16, color: DeckColors.textTitle),
+    );
+  }
+
+  Widget _header(Map<String, dynamic> deck) {
+    final ownerEmail = deck['user_email'];
+    final ownerName = '${deck['owner_name'] ?? ''}'.trim();
+    final ownerText =
+        ownerEmail == ''
+            ? translate('DECK.OWNER_NONE')
+            : ownerName.isEmpty
+            ? translate('DECK.OWNER_UNKNOWN')
+            : ownerName;
+
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                '${deck['name'] ?? ''}',
+                style: GoogleFonts.cinzel(
+                  fontSize: 17,
+                  color: DeckColors.textTitle,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                formatExpansion('${deck['expansion'] ?? ''}'),
+                style: const TextStyle(
+                  fontSize: 12,
+                  color: DeckColors.textMuted,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Row(
+                children: [
+                  const Icon(
+                    Icons.person_outline,
+                    size: 14,
+                    color: DeckColors.textMuted,
+                  ),
+                  const SizedBox(width: 4),
+                  Expanded(
+                    child: Text(
+                      ownerText,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: DeckColors.textMuted,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+        if (_isOwner) ...[const SizedBox(width: 8), _rebuildButton()],
+      ],
+    );
+  }
+
+  Widget _rebuildButton() {
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+      child:
+          _rebuilding
+              ? const Center(
+                child: SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                ),
+              )
+              : TextButton.icon(
+                onPressed: _rebuild,
+                icon: const Icon(Icons.refresh, size: 18),
+                label: Text(translate('DECK.REBUILD')),
+              ),
+    );
+  }
+
+  bool _lacksCardData(Map<String, dynamic> deck) {
+    final houses = deck['houses'];
+    if (houses is! List || houses.isEmpty) return false;
+    final cards = (houses.first as Map)['cards'];
+    if (cards is! List || cards.isEmpty) return false;
+    return !(cards.first as Map).containsKey('rarity');
+  }
+
+  Widget _rebuildHint() {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        color: DeckColors.surfaceSunken,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(
         children: [
-          Padding(
-            padding: EdgeInsets.all(16),
-            child: ListView(
-              children: [
-                Container(
-                  alignment: Alignment.center,
-                  padding: EdgeInsets.all(6),
-                  decoration: BoxDecoration(
-                    color: const Color.fromARGB(202, 73, 72, 72),
-                    borderRadius: BorderRadius.circular(12),
-                    boxShadow: [
-                      BoxShadow(
-                        color: const Color.fromARGB(0, 0, 0, 0),
-                        spreadRadius: 2,
-                        blurRadius: 1,
-                        offset: Offset(0, 3),
-                      ),
-                    ],
-                  ),
-                  height: 84,
-                  child: Column(
-                    spacing: 4,
-                    children: [
-                      FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text(
-                          deckInfo!['name'],
-                          style: TextStyle(fontSize: 22),
-                        ),
-                      ),
-                      Text(
-                        deckInfo!['expansion']
-                            .toLowerCase()
-                            .split('_')
-                            .map(
-                              (word) =>
-                                  word[0].toUpperCase() + word.substring(1),
-                            )
-                            .join(' '),
-                        style: TextStyle(
-                          fontSize: 18,
-                          fontStyle: FontStyle.italic,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                Container(height: 16),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceAround,
-                  children: [
-                    CircleAvatar(
-                      radius: 18,
-                      backgroundImage: AssetImage(
-                        "assets/houses/${deckInfo!['housesNames'][0].toLowerCase()}.png",
-                      ),
-                    ),
-                    CircleAvatar(
-                      radius: 18,
-                      backgroundImage: AssetImage(
-                        "assets/houses/${deckInfo!['housesNames'][1].toLowerCase()}.png",
-                      ),
-                    ),
-                    CircleAvatar(
-                      radius: 18,
-                      backgroundImage: AssetImage(
-                        "assets/houses/${deckInfo!['housesNames'][2].toLowerCase()}.png",
-                      ),
-                    ),
-                  ],
-                ),
-                Container(height: 16),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  spacing: 12,
-                  children: [
-                    Column(
-                      children: [
-                        Text(
-                          deckInfo!['aerc'].toString(),
-                          style: TextStyle(fontWeight: FontWeight.bold),
-                        ),
-                        Text(
-                          deckInfo!['synergy'].toString(),
-                          style: TextStyle(fontWeight: FontWeight.bold),
-                        ),
-                        Text(
-                          deckInfo!['antiSynergy'].toString(),
-                          style: TextStyle(fontWeight: FontWeight.bold),
-                        ),
-                      ],
-                    ),
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          translate('DECK.BASE_AERC'),
-                          style: TextStyle(fontWeight: FontWeight.bold),
-                        ),
-                        Text(
-                          translate('DECK.SYNERGY'),
-                          style: TextStyle(fontWeight: FontWeight.bold),
-                        ),
-                        Text(
-                          translate('DECK.ANTI_SYNERGY'),
-                          style: TextStyle(fontWeight: FontWeight.bold),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceAround,
-                  children: [
-                    Column(
-                      children: [
-                        Text(
-                          deckInfo!['sas'].toString(),
-                          style: TextStyle(
-                            fontSize: 24,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        Text('SaS'),
-                      ],
-                    ),
-                    Column(
-                      children: [
-                        Text(
-                          deckInfo!['sasPercentile'].toString().substring(0, 4),
-                          style: TextStyle(
-                            fontSize: 24,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        Text(translate('DECK.PERCENTILE')),
-                      ],
-                    ),
-                  ],
-                ),
-                Container(height: 32),
-                CardGradient(
-                  color: const Color.fromARGB(255, 207, 204, 22),
-                  title: Text(
-                    translate('DECK.AEMBER'),
-                    style: TextStyle(fontWeight: FontWeight.bold),
-                  ),
-                ),
-                InfoCard(
-                  cardTitle: translate('DECK.EXPECTED'),
-                  info: deckInfo!['expectedAember'].toStringAsFixed(2),
-                  icon: Icon(Icons.diamond, color: Colors.amber),
-                ),
-                InfoCard(
-                  cardTitle: translate('DECK.CONTROL'),
-                  info: deckInfo!['aemberControl'].toStringAsFixed(2),
-                  icon: Icon(Icons.diamond, color: Colors.red),
-                ),
-                InfoCard(
-                  cardTitle: translate('DECK.BONUS'),
-                  info: deckInfo!['bonusAember'].toString(),
-                  icon: Icon(Icons.plus_one, color: Colors.amber),
-                ),
-                Container(height: 16),
-                CardGradient(
-                  color: const Color.fromARGB(255, 255, 20, 20),
-                  title: Text(
-                    translate('DECK.CREATURE'),
-                    style: TextStyle(fontWeight: FontWeight.bold),
-                  ),
-                ),
-                InfoCard(
-                  cardTitle: translate('DECK.CONTROL'),
-                  info: deckInfo!['creatureControl'].toStringAsFixed(2),
-                  icon: Icon(Icons.south_west_rounded, color: Colors.red),
-                ),
-                InfoCard(
-                  cardTitle: translate('DECK.EFFECTIVE_POWER'),
-                  info: deckInfo!['effectivePower'].toString(),
-                  icon: Icon(Icons.people, color: Colors.amber),
-                ),
-                InfoCard(
-                  cardTitle: translate('DECK.PROTECTION'),
-                  info: deckInfo!['creatureProtection'].toStringAsFixed(2),
-                  icon: Icon(Icons.shield, color: Colors.blue),
-                ),
-                Container(height: 16),
-                CardGradient(
-                  color: const Color.fromARGB(255, 22, 155, 207),
-                  title: Text(
-                    translate('DECK.SPEED'),
-                    style: TextStyle(fontWeight: FontWeight.bold),
-                  ),
-                ),
-                InfoCard(
-                  cardTitle: translate('DECK.EFFICIENCY'),
-                  info: deckInfo!['efficiency'].toStringAsFixed(2),
-                  icon: Icon(Icons.speed, color: Colors.blue),
-                ),
-                InfoCard(
-                  cardTitle: translate('DECK.DISRUPTION'),
-                  info: deckInfo!['disruption'].toStringAsFixed(2),
-                  icon: Icon(Icons.undo, color: Colors.red),
-                ),
-                InfoCard(
-                  cardTitle: translate('DECK.RECURSION'),
-                  info: deckInfo!['recursion'].toStringAsFixed(2),
-                  icon: Icon(Icons.wifi_protected_setup, color: Colors.blue),
-                ),
-                Container(height: 16),
-                CardGradient(
-                  color: const Color.fromARGB(255, 68, 192, 19),
-                  title: Text(
-                    translate('DECK.EXTRAS'),
-                    style: TextStyle(fontWeight: FontWeight.bold),
-                  ),
-                ),
-                InfoCard(
-                  cardTitle: translate('DECK.OTHER'),
-                  info: deckInfo!['other'].toStringAsFixed(2),
-                  icon: Icon(
-                    Icons.wifi_protected_setup,
-                    color: Colors.lightGreenAccent,
-                  ),
-                ),
-                Container(height: 16),
-                CardGradient(
-                  color: const Color.fromARGB(255, 255, 25, 167),
-                  title: Text(
-                    translate('DECK.CARD_COUNT'),
-                    style: TextStyle(fontWeight: FontWeight.bold),
-                  ),
-                ),
-                InfoCard(
-                  cardTitle: translate('DECK.CREATURE'),
-                  info: deckInfo!['creatureCount'].toString(),
-                  icon: Icon(
-                    Icons.people_outline,
-                    color: Color.fromARGB(255, 255, 25, 167),
-                  ),
-                ),
-                InfoCard(
-                  cardTitle: translate('DECK.ACTION'),
-                  info: deckInfo!['actionCount'].toString(),
-                  icon: Icon(
-                    Icons.double_arrow_outlined,
-                    color: Color.fromARGB(255, 255, 25, 167),
-                  ),
-                ),
-                InfoCard(
-                  cardTitle: translate('DECK.ARTIFACT'),
-                  info: deckInfo!['artifactCount'].toString(),
-                  icon: Icon(
-                    Icons.account_balance,
-                    color: Color.fromARGB(255, 255, 25, 167),
-                  ),
-                ),
-                InfoCard(
-                  cardTitle: translate('DECK.UPGRADE'),
-                  info: deckInfo!['upgradeCount'].toString(),
-                  icon: Icon(
-                    Icons.pin_end_sharp,
-                    color: Color.fromARGB(255, 255, 25, 167),
-                  ),
-                ),
-                Container(height: 180),
-              ],
+          const Icon(Icons.info_outline, size: 16, color: DeckColors.textMuted),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              translate('DECK.REBUILD_HINT'),
+              style: const TextStyle(fontSize: 12, color: DeckColors.textMuted),
             ),
           ),
         ],
       ),
-      extendBody: true,
-      bottomNavigationBar: ForgebaseCrystalNavigationBar(
-        currentIndex: _SelectedTab.values.indexOf(_selectedTab),
-        onTap: _onTapChange,
+    );
+  }
+
+  Widget _term(
+    String value,
+    String labelKey, {
+    Color color = DeckColors.textPrimary,
+  }) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          value,
+          style: TextStyle(
+            fontSize: 22,
+            fontWeight: FontWeight.bold,
+            color: color,
+          ),
+        ),
+        Text(
+          translate(labelKey),
+          style: const TextStyle(fontSize: 11, color: DeckColors.textMuted),
+        ),
+      ],
+    );
+  }
+
+  Widget _operator(String symbol) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 10),
+      child: Text(
+        symbol,
+        style: const TextStyle(fontSize: 20, color: DeckColors.textMuted),
       ),
     );
   }
+
+  Widget _sasEquation(Map<String, dynamic> deck) {
+    final sas = numField(deck, 'sas');
+    final percentile = numField(deck, 'sasPercentile');
+    final tier = sasTier(sas);
+
+    return Column(
+      children: [
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          decoration: BoxDecoration(
+            color: DeckColors.surface,
+            borderRadius: BorderRadius.circular(16),
+          ),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                _term(
+                  formatStat(context, numField(deck, 'aerc')),
+                  StatTrait.aerc.labelKey,
+                ),
+                _operator('+'),
+                _term(
+                  formatStat(context, numField(deck, 'synergy').abs()),
+                  StatTrait.synergy.labelKey,
+                  color: DeckColors.positive,
+                ),
+                _operator('−'),
+                _term(
+                  formatStat(context, numField(deck, 'antiSynergy').abs()),
+                  'DECK.ANTI_SYNERGY_SHORT',
+                  color: DeckColors.negative,
+                ),
+                _operator('='),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: tier.color,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        formatStat(context, sas),
+                        style: GoogleFonts.cinzel(
+                          fontSize: 26,
+                          fontWeight: FontWeight.bold,
+                          color: DeckColors.ink,
+                          height: 1.1,
+                        ),
+                      ),
+                      Text(
+                        translate(StatTrait.sas.labelKey),
+                        style: const TextStyle(
+                          fontSize: 11,
+                          color: DeckColors.ink,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        if (percentile > 0) ...[
+          const SizedBox(height: 8),
+          Text(
+            translate(
+              'DECK.SAS_TOP',
+              args: [
+                topPercent(percentile).toString(),
+                formatStat(context, percentile, decimals: 1),
+              ],
+            ),
+            style: const TextStyle(fontSize: 12, color: DeckColors.textMuted),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _radar(Map<String, dynamic> deck) {
+    final traits = StatTrait.values.where((t) => t.radarMax != null).toList();
+    final values = [
+      for (final t in traits)
+        (numField(deck, t.field) / t.radarMax!).clamp(0, 1).toDouble(),
+    ];
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final size = constraints.maxWidth;
+        final center = Offset(size / 2, size / 2 + 12);
+        final radius = size * 0.30;
+        const boxWidth = 120.0;
+
+        return SizedBox(
+          width: size,
+          height: size + 24,
+          child: Stack(
+            children: [
+              Positioned.fill(
+                child: CustomPaint(painter: _RadarPainter(values, radius)),
+              ),
+              for (var i = 0; i < traits.length; i++)
+                _radarLabel(
+                  deck,
+                  traits[i],
+                  center +
+                      Offset(
+                            cos(-pi / 2 + i * pi / 3),
+                            sin(-pi / 2 + i * pi / 3),
+                          ) *
+                          (radius + 24),
+                  boxWidth,
+                  textAbove: i == 0 || i == 1 || i == 5,
+                ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _radarLabel(
+    Map<String, dynamic> deck,
+    StatTrait trait,
+    Offset point,
+    double width, {
+    required bool textAbove,
+  }) {
+    const iconSize = 30.0;
+    const textHeight = 16.0;
+    const gap = 2.0;
+    const height = iconSize + gap + textHeight;
+    final decimals = trait == StatTrait.effectivePower ? 0 : 1;
+
+    final icon = StatIcon(trait, size: iconSize);
+    final text = SizedBox(
+      height: textHeight,
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text.rich(
+          TextSpan(
+            text: '${translate(trait.shortLabelKey)} · ',
+            children: [
+              TextSpan(
+                text: formatStat(
+                  context,
+                  numField(deck, trait.field),
+                  decimals: decimals,
+                ),
+                style: const TextStyle(fontWeight: FontWeight.bold),
+              ),
+            ],
+          ),
+          maxLines: 1,
+          softWrap: false,
+          style: const TextStyle(fontSize: 11, color: DeckColors.textPrimary),
+        ),
+      ),
+    );
+
+    return Positioned(
+      left: point.dx - width / 2,
+      top:
+          textAbove
+              ? point.dy - (height - iconSize / 2)
+              : point.dy - iconSize / 2,
+      width: width,
+      height: height,
+      child: Column(
+        children:
+            textAbove
+                ? [text, const SizedBox(height: gap), icon]
+                : [icon, const SizedBox(height: gap), text],
+      ),
+    );
+  }
+
+  Widget _houses(Map<String, dynamic> deck) {
+    final houses = List<dynamic>.from(deck['houses'] ?? const []);
+
+    return Column(
+      children: [
+        for (final house in houses)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: _houseTile(house as Map<dynamic, dynamic>),
+          ),
+      ],
+    );
+  }
+
+  Widget _houseTile(Map<dynamic, dynamic> house) {
+    final name = '${house['name'] ?? ''}';
+    final cards = List<dynamic>.from(house['cards'] ?? const []);
+
+    return Container(
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        color: DeckColors.surface,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Theme(
+        data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+        child: ExpansionTile(
+          tilePadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
+          leading: HouseAvatar(name: name, size: 36),
+          title: Text(
+            name,
+            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
+          ),
+          subtitle: Text(
+            translate('DECK.CARDS_IN_HOUSE', args: ['${cards.length}']),
+            style: const TextStyle(fontSize: 12, color: DeckColors.textMuted),
+          ),
+          childrenPadding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
+          expandedCrossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            for (final card in cards) _cardRow(card as Map<dynamic, dynamic>),
+          ],
+        ),
+      ),
+    );
+  }
+
+  static const _rarityColors = {
+    'common': Color(0xFFA9A4BC),
+    'uncommon': Color(0xFF4FB0F0),
+    'rare': Color(0xFFFFC23D),
+    'special': Color(0xFFD76BE8),
+  };
+
+  Widget _cardRow(Map<dynamic, dynamic> card) {
+    final title = '${card['title'] ?? ''}';
+    final url = '${card['url'] ?? ''}';
+    final hasImage = url.isNotEmpty && card['url'] != null;
+    final rarity = _rarityColors['${card['rarity'] ?? ''}'.toLowerCase()];
+
+    final marks = [
+      ('M', 'DECK.MARK.MAVERICK', const Color(0xFFFF8A73), card['maverick']),
+      ('A', 'DECK.MARK.ANOMALY', const Color(0xFFD76BE8), card['anomaly']),
+      ('L', 'DECK.MARK.LEGACY', const Color(0xFF4FB0F0), card['legacy']),
+      ('E', 'DECK.MARK.ENHANCED', const Color(0xFF7BD66A), card['enhanced']),
+    ].where((m) => m.$4 == true);
+
+    final bonuses = <Widget>[];
+    for (final bonus in CardBonus.values) {
+      final raw = card[bonus.field];
+      final count = raw is num ? raw.toInt() : 0;
+      if (count <= 0) continue;
+      if (count > 3) {
+        bonuses.add(BonusIcon(bonus));
+        bonuses.add(
+          Text(
+            '×$count',
+            style: const TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.bold,
+              color: DeckColors.textPrimary,
+            ),
+          ),
+        );
+      } else {
+        for (var i = 0; i < count; i++) {
+          bonuses.add(BonusIcon(bonus));
+        }
+      }
+    }
+
+    return InkWell(
+      onTap: hasImage ? () => showCardImage(context, title, url) : null,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 40),
+        child: Row(
+          children: [
+            SizedBox(
+              width: 14,
+              child:
+                  rarity == null
+                      ? null
+                      : Align(
+                        alignment: Alignment.centerLeft,
+                        child: Container(
+                          width: 8,
+                          height: 8,
+                          decoration: BoxDecoration(
+                            color: rarity,
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                      ),
+            ),
+            Expanded(
+              child: Text(
+                title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 13,
+                  color: DeckColors.textPrimary,
+                ),
+              ),
+            ),
+            for (final m in marks)
+              Padding(
+                padding: const EdgeInsets.only(left: 4),
+                child: Semantics(
+                  label: translate(m.$2),
+                  child: ExcludeSemantics(
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                      decoration: BoxDecoration(
+                        border: Border.all(color: m.$3),
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                      child: Text(
+                        m.$1,
+                        style: TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.bold,
+                          color: m.$3,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            if (hasImage)
+              const Padding(
+                padding: EdgeInsets.only(left: 8),
+                child: Icon(
+                  Icons.image_outlined,
+                  size: 16,
+                  color: DeckColors.textMuted,
+                ),
+              ),
+            if (bonuses.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(left: 6),
+                child: Row(mainAxisSize: MainAxisSize.min, children: bonuses),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _counts(Map<String, dynamic> deck) {
+    const traits = [
+      StatTrait.creatureCount,
+      StatTrait.actionCount,
+      StatTrait.artifactCount,
+      StatTrait.upgradeCount,
+    ];
+
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 12),
+      decoration: BoxDecoration(
+        color: DeckColors.surface,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Row(
+        children: [
+          for (final trait in traits)
+            Expanded(
+              child: Column(
+                children: [
+                  StatIcon(trait, size: 28),
+                  const SizedBox(height: 4),
+                  Text(
+                    numField(deck, trait.field).round().toString(),
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  Text(
+                    translate(trait.labelKey),
+                    style: const TextStyle(
+                      fontSize: 11,
+                      color: DeckColors.textMuted,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _allTraits(Map<String, dynamic> deck) {
+    const traits = [
+      StatTrait.expectedAember,
+      StatTrait.aemberControl,
+      StatTrait.bonusAember,
+      StatTrait.creatureControl,
+      StatTrait.effectivePower,
+      StatTrait.creatureProtection,
+      StatTrait.efficiency,
+      StatTrait.disruption,
+      StatTrait.recursion,
+      StatTrait.other,
+    ];
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14),
+      decoration: BoxDecoration(
+        color: DeckColors.surface,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Column(
+        children: [
+          for (var i = 0; i < traits.length; i++) ...[
+            if (i > 0)
+              const Divider(height: 1, thickness: 1, color: Color(0xFF2E2C37)),
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 10),
+              child: Row(
+                children: [
+                  StatIcon(traits[i], size: 20),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          translate(traits[i].labelKey),
+                          style: const TextStyle(fontSize: 14),
+                        ),
+                        Text(
+                          translate(traits[i].category.labelKey),
+                          style: const TextStyle(
+                            fontSize: 11,
+                            color: Color(0xFF8F8AA3),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Text(
+                    formatStat(
+                      context,
+                      numField(deck, traits[i].field),
+                      decimals: traits[i] == StatTrait.bonusAember ? 0 : 2,
+                    ),
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _RadarPainter extends CustomPainter {
+  _RadarPainter(this.values, this.radius);
+  final List<double> values;
+  final double radius;
+
+  Offset _point(Offset center, int i, double r) {
+    final angle = -pi / 2 + i * pi / 3;
+    return center + Offset(cos(angle), sin(angle)) * r;
+  }
+
+  Path _polygon(Offset center, List<double> fractions) {
+    return Path()..addPolygon([
+      for (var i = 0; i < fractions.length; i++)
+        _point(center, i, radius * fractions[i]),
+    ], true);
+  }
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.height / 2);
+    final guides = [
+      (1 / 3, const Color(0xFF34313F), 1.0),
+      (2 / 3, const Color(0xFF34313F), 1.0),
+      (1.0, const Color(0xFF44404F), 1.2),
+    ];
+    for (final (fraction, color, width) in guides) {
+      canvas.drawPath(
+        _polygon(center, List.filled(values.length, fraction)),
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..color = color
+          ..strokeWidth = width,
+      );
+    }
+
+    final shape = _polygon(center, values);
+    canvas.drawPath(
+      shape,
+      Paint()
+        ..style = PaintingStyle.fill
+        ..color = const Color(0xFFB692F6).withValues(alpha: 0.28),
+    );
+    canvas.drawPath(
+      shape,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..color = const Color(0xFFB692F6)
+        ..strokeWidth = 2.2
+        ..strokeJoin = StrokeJoin.round,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_RadarPainter old) =>
+      old.radius != radius || old.values != values;
 }

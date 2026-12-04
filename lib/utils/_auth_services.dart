@@ -94,7 +94,9 @@ class AuthService {
       }
       // ignore: unused_catch_clause
     } on FirebaseAuthException catch (ex) {
-      final snackBar = SnackBar(content: Text(translate('AUTH.REGISTER_ERROR')));
+      final snackBar = SnackBar(
+        content: Text(translate('AUTH.REGISTER_ERROR')),
+      );
       // ignore: use_build_context_synchronously
       ScaffoldMessenger.of(context).showSnackBar(snackBar);
     }
@@ -143,6 +145,7 @@ class AuthService {
   ) async {
     if (userName != _auth.currentUser?.displayName) {
       await _auth.currentUser?.updateDisplayName(userName);
+      await _database.syncOwnerName(userEmail, userName);
       final snackBar = SnackBar(content: Text(translate('AUTH.UPDATED_NAME')));
       // ignore: use_build_context_synchronously
       ScaffoldMessenger.of(context).showSnackBar(snackBar);
