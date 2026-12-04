@@ -159,14 +159,14 @@ Campos ausentes na resposta viram `0`. A falta de `housesAndCards` lança `Forma
 
 | Caminho | Regra atual |
 |---|---|
-| `users/{userEmail}` | Leitura e escrita só se `request.auth.token.email == userEmail` |
-| `decks/{deckId}` | Leitura e escrita para qualquer usuário autenticado |
+| `users/{userEmail}` | Leitura e exclusão só pelo dono (`request.auth.token.email == userEmail`). Criação e atualização só pelo dono, com os campos restritos a `user`, `api_key`, `user_image` e `language`; `user` precisa ser o e-mail do dono e não pode mudar |
+| `decks/{deckId}` | Leitura para qualquer usuário autenticado (ranking global). Criação só com `user_email` igual ao e-mail do usuário e `vaulId` igual ao ID do documento. Atualização com `vaulId` inalterado e: o dono mantém ou abandona o deck (`user_email` vira `''`), ou qualquer usuário reivindica um deck abandonado (`user_email == ''`) para si. Exclusão negada |
 | Qualquer outro caminho | Negado |
 
-- O ID do documento do usuário precisa ser **exatamente** o e-mail do token (o Firebase Auth guarda o e-mail em minúsculas). Se o e-mail for gravado com outra caixa, o acesso é negado.
+- O ID do documento do usuário precisa ser **exatamente** o e-mail do token (o Firebase Auth guarda o e-mail em minúsculas). Por isso o app normaliza o e-mail com `trim().toLowerCase()` no cadastro e no login.
 - Não há índices compostos: as queries atuais (`orderBy` em um campo, `where user_email ==`) usam índices automáticos. Query nova que combine `where` com `orderBy` em outro campo exige criar `firestore.indexes.json`.
 - Toda nova coleção precisa de um `match` explícito: o fallback nega tudo.
-- O `firebase.json` ainda não tem a seção `"firestore"`, então o deploy pela CLI não funciona até ela ser adicionada. Alterações de regras são publicadas com `firebase deploy --only firestore:rules`, depois de revisadas.
+- Alterações de regras são publicadas com `firebase deploy --only firestore:rules`, depois de revisadas.
 
 ## 6. Integração com a DoK
 
@@ -231,7 +231,7 @@ Registrados para que nenhuma implementação piore estes pontos sem perceber. Co
 | # | Ponto | Onde |
 |---|---|---|
 | 1 | API Key da DoK salva em texto puro no Firestore | `users.api_key` |
-| 2 | Regra de `decks` permite que qualquer usuário autenticado altere ou apague o deck de outro. As regras de posse da seção 5 só são aplicadas no cliente | `firestore.rules` |
+| 2 | Resolvido em `fix/FirestoreRules`: ver specs/01-firestore-security-rules.md | `firestore.rules` |
 | 3 | Foto de perfil em base64 dentro do documento (limite de 1 MiB do Firestore) | `uploadUserImage` |
 | 4 | Busca global carrega a coleção `decks` inteira | `home.dart` |
 | 5 | O ID do deck no Master Vault é extraído dos últimos 36 caracteres da URL (frágil se a URL mudar) | `mastervault.dart` |
@@ -255,6 +255,7 @@ Registrados para que nenhuma implementação piore estes pontos sem perceber. Co
 - Regras do Firestore versionadas em `firestore.rules`. Ainda não há índices compostos.
 - DoK: sem limite global de requisições; alguns endpoints limitam por API Key.
 - O modelo de README de feature é o `.github/pull_request_template.md`.
+- Regra de `decks` endurecida (débito 2): criação só com `user_email` do próprio usuário, atualização só pelo dono ou para reivindicar deck abandonado, exclusão negada. Ver [01-firestore-security-rules.md](01-firestore-security-rules.md).
 
 ### Em aberto
-1. Endurecer a regra de `decks` (débito 2): permitir criar só com `user_email` igual ao e-mail do usuário, atualizar só se for dono ou se o deck estiver abandonado, e negar exclusão. Precisa de spec e de teste no emulador antes do deploy.
+Nenhuma no momento.

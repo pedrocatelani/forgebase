@@ -94,7 +94,7 @@ class FirebaseColletion {
   }
 
   Future<void> deleteUserDocument(String userEmail) async {
-    _db.collection('users').doc(userEmail).delete();
+    await _db.collection('users').doc(userEmail).delete();
   }
 
   Future<bool> updateApiKey(String userEmail, String apiKey) async {
