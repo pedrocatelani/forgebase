@@ -113,6 +113,7 @@
   },
   "MASTER_VAULT": {
     "ID_COPIED": "ID copied!",
+    "INCOMPLETE_DECK_DATA": "The API returned incomplete data for this deck. Please try again later.",
     "INVALID_ID": "Invalid ID",
     "INVALID_URL": "Invalid URL",
     "SAVE_ERROR": "Failed to save deck. Please try again.",

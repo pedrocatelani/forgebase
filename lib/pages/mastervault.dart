@@ -257,12 +257,20 @@ class _MasterVaultState extends State<MasterVault> {
             if (deckSaved) {
               Navigator.pushReplacementNamed(context, "/user");
             }
-          } catch (_) {
+          } catch (error, stackTrace) {
+            debugPrint('Failed to save deck $dokId: $error');
+            debugPrintStack(stackTrace: stackTrace);
             if (!mounted) {
               return;
             }
 
-            _showSnackBar(translate('MASTER_VAULT.SAVE_ERROR'));
+            _showSnackBar(
+              translate(
+                error is FormatException
+                    ? 'MASTER_VAULT.INCOMPLETE_DECK_DATA'
+                    : 'MASTER_VAULT.SAVE_ERROR',
+              ),
+            );
           } finally {
             if (mounted) {
               setState(() {

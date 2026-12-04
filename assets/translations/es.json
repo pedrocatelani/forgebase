@@ -113,6 +113,7 @@
   },
   "MASTER_VAULT": {
     "ID_COPIED": "¡ID copiado!",
+    "INCOMPLETE_DECK_DATA": "La API devolvió datos incompletos para este mazo. Inténtalo de nuevo más tarde.",
     "INVALID_ID": "ID inválido",
     "INVALID_URL": "URL inválida",
     "SAVE_ERROR": "Error al guardar. Reintente.",

@@ -1,8 +1,12 @@
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
 
 class DoKApi {
-  Future<Map<dynamic, dynamic>> getStatistics(String deckId, String apiKey) async {
+  Future<Map<dynamic, dynamic>> getStatistics(
+    String deckId,
+    String apiKey,
+  ) async {
     // var deckId = "698aa648-94e2-4a71-a6f7-96d8dbb38430";
     // var apiKey = "00868570-ba82-44e0-a6c5-40d37c438d19";
 
@@ -11,11 +15,20 @@ class DoKApi {
     );
 
     var response = await http.get(url, headers: {"Api-Key": apiKey});
+    final responseBody = utf8.decode(response.bodyBytes);
+
+    if (kDebugMode) {
+      debugPrint(
+        'DoK API response: HTTP ${response.statusCode}, '
+        'content-type: ${response.headers['content-type']}',
+      );
+      debugPrint(responseBody);
+    }
 
     if (response.statusCode == 200) {
       return {
         "status": response.statusCode,
-        "deck": deckParse(json.decode(utf8.decode(response.bodyBytes))["deck"]),
+        "deck": deckParse(json.decode(responseBody)["deck"]),
       };
     } else {
       return {"status": response.statusCode};
@@ -23,10 +36,21 @@ class DoKApi {
   }
 
   Map<dynamic, dynamic> deckParse(var deck) {
+    if (deck is! Map) {
+      throw const FormatException('Deck API response is not an object');
+    }
+
+    final housesAndCards = deck["housesAndCards"];
+    if (housesAndCards is! List) {
+      throw const FormatException(
+        'Deck API response is missing a valid housesAndCards list',
+      );
+    }
+
     List houses = [];
     List houseNames = [];
 
-    for (var house in deck["housesAndCards"]) {
+    for (var house in housesAndCards) {
       houseNames.add(house["house"]);
 
       Map houseDict = {"name": house["house"], "cards": []};
@@ -73,10 +97,9 @@ class DoKApi {
       "housesNames": houseNames,
       "lastSasUpdate": deck["lastSasUpdate"] ?? 0,
     };
-    
+
     return parsed;
   }
-
 
   Future<Map<dynamic, dynamic>> importDoKDecks(String apiKey) async {
     int count = 0;
@@ -100,20 +123,15 @@ class DoKApi {
 
         for (var deck in responseDecks) {
           decks.add(deckParse(deck["deck"]));
-        } 
-      } 
-      else {
+        }
+      } else {
         //caso haja erro na solicitação
         return {"status": response.statusCode};
       }
 
-      count ++;
+      count++;
     }
 
-  return {
-    "status": response.statusCode,
-    "decks": decks,
-  };
-    
+    return {"status": response.statusCode, "decks": decks};
   }
 }
