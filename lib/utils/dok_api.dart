@@ -35,6 +35,8 @@ class DoKApi {
     }
   }
 
+  static int _intOf(dynamic value) => value is num ? value.toInt() : 0;
+
   Map<dynamic, dynamic> deckParse(var deck) {
     if (deck is! Map) {
       throw const FormatException('Deck API response is not an object');
@@ -59,6 +61,16 @@ class DoKApi {
         houseDict["cards"].add({
           "title": card["cardTitle"],
           "url": card["cardTitleUrl"],
+          "rarity": card["rarity"]?.toString() ?? '',
+          "maverick": card["maverick"] == true,
+          "anomaly": card["anomaly"] == true,
+          "legacy": card["legacy"] == true,
+          "enhanced": card["enhanced"] == true,
+          "bonusAember": _intOf(card["bonusAember"]),
+          "bonusCapture": _intOf(card["bonusCapture"]),
+          "bonusDamage": _intOf(card["bonusDamage"]),
+          "bonusDraw": _intOf(card["bonusDraw"]),
+          "bonusDiscard": _intOf(card["bonusDiscard"]),
         });
       }
 

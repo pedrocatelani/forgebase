@@ -54,9 +54,9 @@ Começou em 14/04/2025 como projeto de faculdade (Fatec São José do Rio Preto)
 - **Plataformas-alvo**: hoje só **Android**. Há plano de uma versão **Windows**: evite APIs ou plugins exclusivos de mobile quando houver alternativa multiplataforma, e isole o que for exclusivo (scanner, câmera, WebView).
 - **HTTP**: pacote `http` para chamar a DoK.
 - **i18n**: `easy_localization`, com `pt-BR` (padrão e fallback), `en` e `es`.
-- **UI**: `crystal_navigation_bar`, `carousel_slider`, `iconly`.
-- **Dispositivo**: `mobile_scanner` (QR), `camera`, `image_picker` (foto de perfil), `webview_flutter` (Master Vault), `url_launcher`.
-- Android: `applicationId = com.example.forgebase`, `minSdk = 23`.
+- **UI**: `crystal_navigation_bar`, `carousel_slider`, `iconly`, `flutter_svg` (ícones de estatística em SVG), `google_fonts` (Cinzel nos títulos).
+- **Dispositivo**: `mobile_scanner` 7.x (QR; a dependência `camera` foi removida, nada a importava), `image_picker` (foto de perfil), `webview_flutter` (Master Vault), `url_launcher`.
+- Android: `applicationId = com.example.forgebase`, `minSdk = 23`. Kotlin 2.1.0, AGP 8.9.1 e Gradle 8.11.1 (exigidos pelo `mobile_scanner` 7.x). O ML Kit usa a variante *unbundled* (`dev.steenbakker.mobile_scanner.useUnbundled=true` em `android/gradle.properties`), porque a variante embutida traz `libbarhopper_v3.so` com alinhamento de 4 KB; o modelo é baixado pelo Google Play Services. Todas as `.so` do APK de release arm64 precisam ter LOAD alinhado a 16 KB (Android 15+).
 
 ---
 
@@ -75,11 +75,14 @@ lib/
     _get_info.dart           Leitura de um deck no Firestore
     language.dart            Normalização de códigos de idioma <-> Locale
     translate.dart           Wrapper translate(key): deixa a chave em maiúsculas e chama .tr()
+    deck_format.dart         Formatação de deck: asset de casa, expansão, números por idioma, faixa do SAS
 assets/
   translations/{pt-BR,en,es}.json
-  houses/<casa>.png          Ícones das casas (nome em minúsculas, sem espaço)
+  houses/<casa>.png          Ícones das casas (nome em minúsculas, só letras e números: "Star Alliance" vira staralliance.png)
+  icons/stats/{medal,flat}/  Ícones SVG das estatísticas do deck (medalhão e versão chapada)
   instructions/instructionN.jpg  Imagens dos carrosséis (1–10 Master Vault, 11–18 cadastro)
 specs/                       Specs de features e este documento
+tool/gen_stat_icons.py       Gera os SVGs de assets/icons/stats
 ```
 
 Não existe camada de modelo: decks e usuários circulam como `Map<dynamic, dynamic>`. Não há gerência de estado: só `StatefulWidget` + `setState`.
@@ -93,7 +96,7 @@ Não existe camada de modelo: decks e usuários circulam como `Map<dynamic, dyna
 | `/user` | `UserPage` | Rota inicial quando há usuário logado. Perfil + "Meus decks" + botões de scanner e busca |
 | `/home` | `HomePage` | Decks globais, paginados (20 por vez) |
 | `/settings` | `SettingsPage` | Idioma + link para About |
-| `/about` | `AboutPage` | Textos fixos em inglês |
+| `/about` | `AboutPage` | Localizada (pt-BR, en, es) |
 | `/edituser` | `EditUserPage` | Foto, sincronização com a DoK, troca de senha, logout, exclusão de conta, nome/API Key |
 | `/camera` | `QRScannerScreen` | Scanner de QR + entrada manual de ID |
 | `/mastervault` | `MasterVault` | Recebe o ID (String) como argumento e abre keyforgegame.com |
@@ -106,8 +109,11 @@ A navbar (`ForgebaseCrystalNavigationBar`) tem 3 abas, nesta ordem: `home`, `use
 | Componente | Uso |
 |---|---|
 | `CustomBackground` | Gradiente roxo → `#1C1B22` atrás das telas |
-| `CardWidget` | Card-resumo de deck (nome, 3 casas, SAS e 6 traits). Ao tocar, abre `/deck` |
-| `CardGradient`, `InfoCard` | Cabeçalho de seção e linha "rótulo / ícone / valor" na `DeckPage` |
+| `CardWidget` | Card-resumo de deck (casas, expansão, selo do SAS, "Top x%" e 6 traits). Ao tocar, abre `/deck` |
+| `CardBonus` e `BonusIcon` (`stat_icon.dart`) | Bônus de carta (Æmber, captura, dano, compra, descarte) e seu ícone SVG chapado (16 px) |
+| `showCardImage` (`card_image_dialog.dart`) | Diálogo com a imagem da carta (zoom 1x a 4x), aberto ao tocar no nome da carta na página do deck |
+| `StatIcon` (`stat_icon.dart`) | Ícone SVG de uma estatística (`StatTrait`); medalhão a partir de 24 px, chapado abaixo. Também define `StatCategory` (cor e rótulo) |
+| `HouseAvatar` | Ícone redondo de casa, com fallback de inicial quando falta o PNG |
 | `ForgebaseCrystalNavigationBar` | Navbar flutuante |
 | `ForgebaseActionIconButton` | Botão de ícone roxo (`#8A109F`) |
 | `ButtonNoOutline` | Botão transparente de largura total |
@@ -144,9 +150,10 @@ Gerado por `DoKApi.deckParse` mais o campo `user_email`:
 | `totalPower`, `totalArmor`, `keyCheatCount` | mesmo nome | |
 | `archivesTargetted` | `cardArchiveCount` | |
 | `archivesRandom` | `cardDrawCount` | Nome do campo não bate com a origem |
-| `houses` | `housesAndCards` | `[{name, cards: [{title, url}]}]` |
+| `houses` | `housesAndCards` | `[{name, cards: [{title, url, rarity, maverick, anomaly, legacy, enhanced, bonusAember, bonusCapture, bonusDamage, bonusDraw, bonusDiscard}]}]`. Os campos além de `title` e `url` só existem em decks salvos depois da spec 04 ou reconstruídos; a leitura tolera a ausência |
 | `housesNames` | `housesAndCards[].house` | Lista de 3 nomes de casa |
 | `lastSasUpdate` | `lastSasUpdate` | Usado para saber se o deck precisa ser atualizado |
+| `owner_name` | (app) | `displayName` do dono no momento da gravação. `''` em deck abandonado. É atualizado por `syncOwnerName` (ao abrir "Meus decks" e ao trocar o nome) |
 | `user_email` | (app) | Dono do deck. `''` = deck **abandonado** (o dono excluiu a conta), que qualquer usuário pode reivindicar |
 
 Campos ausentes na resposta viram `0`. A falta de `housesAndCards` lança `FormatException`.
@@ -203,7 +210,7 @@ Campos ausentes na resposta viram `0`. A falta de `housesAndCards` lança `Forma
 
 ### Textos e i18n
 - **Toda string visível passa por `translate('SECAO.CHAVE')`**, e a chave precisa existir nos **três** arquivos (`pt-BR`, `en`, `es`). Os arquivos JSON têm BOM UTF-8: mantenha.
-- Seções de chave atuais: `COMMON, AUTH, REGISTER, HOME, USER, EDIT_USER, SCANNER, DECK, MASTER_VAULT, FIREBASE, LANGUAGES`. Prefira reaproveitar uma seção antes de criar outra.
+- Seções de chave atuais: `COMMON, AUTH, REGISTER, HOME, USER, EDIT_USER, SCANNER, DECK, MASTER_VAULT, FIREBASE, LANGUAGES, ABOUT`. Prefira reaproveitar uma seção antes de criar outra.
 - Interpolação: `namedArgs` com `{nome}` no JSON.
 - Idioma novo: adicionar em `main.dart` (`supportedLocales`), em `language.dart` (as duas tabelas), nos itens de idioma das telas Settings/EditUser e criar o JSON.
 
@@ -211,7 +218,7 @@ Campos ausentes na resposta viram `0`. A falta de `housesAndCards` lança `Forma
 - Nunca renomeie campos do Firestore (`vaulId`, `user_email`, `api_key`...) sem uma spec de migração: há dados em produção.
 - Campos novos de deck entram em `DoKApi.deckParse` com fallback (`?? 0`) e passam a existir só em decks salvos ou sincronizados depois da mudança. Leituras precisam tolerar o campo ausente.
 - Antes de gravar um deck, respeite as regras de posse e abandono da seção 5.
-- Ícone de casa: `assets/houses/${house.toLowerCase()}.png`. Casa nova da DoK precisa do PNG, senão a imagem falha.
+- Ícone de casa: use `houseAsset(nome)` / `HouseAvatar`: `assets/houses/<nome em minúsculas, só letras e números>.png`. Casa nova da DoK precisa do PNG, senão aparece o fallback com a inicial.
 
 ### UI e navegação
 - Telas com navbar: `extendBody: true` + `ForgebaseCrystalNavigationBar` + `enum _SelectedTab { home, user, settings }`.
@@ -237,13 +244,14 @@ Registrados para que nenhuma implementação piore estes pontos sem perceber. Co
 | 5 | O ID do deck no Master Vault é extraído dos últimos 36 caracteres da URL (frágil se a URL mudar) | `mastervault.dart` |
 | 6 | O QR code é interpretado como "últimos 17 caracteres sem hífen" | `idscanner.dart` |
 | 7 | A validação da API Key depende de um deck fixo continuar existindo na DoK | `_auth_services.dart`, `_firebase_collections.dart` |
-| 8 | `sasPercentile.toString().substring(0, 4)` quebra quando o valor tem menos de 4 caracteres | `deck.dart` |
-| 9 | Textos fixos sem tradução: "Settings", "About Us", toda a página About | `settings.dart`, `about.dart` |
+| 8 | Resolvido na spec 03: o percentil usa `formatStat` e `topPercent` | `deck.dart` |
+| 9 | Textos fixos sem tradução: "Settings", "About Us" (a página About foi traduzida na spec 03) | `settings.dart` |
 | 10 | Login com Google sem implementação; Chains com valor fixo `0` (ambos planejados, não remover) | `login.dart`, `user.dart` |
 | 11 | Mistura de `pushNamed` e `pushReplacementNamed` entre as abas (a pilha de telas cresce) | telas com navbar |
 | 12 | `applicationId` ainda é `com.example.forgebase`; `pubspec.yaml` mantém a descrição padrão | Android / pubspec |
 | 13 | Nomes com erro de digitação mantidos por compatibilidade: `FirebaseColletion`, `vaulId` | utils |
 | 14 | Sem camada de modelo tipado, decks circulam como `Map` | geral |
+| 15 | Decks antigos não têm os campos novos das cartas nem `owner_name` (o nome é preenchido por `syncOwnerName`). O botão **Reconstruir** (só o dono) regrava o deck inteiro a partir da DoK e é a forma de atualizá-los | `deck.dart`, `rebuildDeck` |
 
 ---
 

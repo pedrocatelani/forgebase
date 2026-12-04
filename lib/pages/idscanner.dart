@@ -21,8 +21,6 @@ class _QRScannerScreenState extends State<QRScannerScreen> {
   void initState() {
     super.initState();
     SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
-    cameraController.stop();
-    cameraController.start();
   }
 
   @override
@@ -34,6 +32,7 @@ class _QRScannerScreenState extends State<QRScannerScreen> {
       DeviceOrientation.landscapeRight,
     ]);
     idController.dispose();
+    cameraController.dispose();
     super.dispose();
   }
 

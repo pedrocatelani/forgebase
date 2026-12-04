@@ -30,6 +30,7 @@ class _UserPageState extends State<UserPage> {
   String? decksQnt;
   StreamSubscription? decksCounter;
   Uint8List? _imageBytes;
+  bool _ownerNameSynced = false;
 
   late final SearchHelper searchHelper;
 
@@ -50,6 +51,16 @@ class _UserPageState extends State<UserPage> {
 
     decksCounter = stream!.listen((snapshot) {
       decksQnt = snapshot.docs.length.toString();
+      if (!_ownerNameSynced) {
+        _ownerNameSynced = true;
+        database
+            .syncOwnerName(
+              user!.email!,
+              user!.displayName ?? '',
+              docs: snapshot.docs,
+            )
+            .catchError((_) {});
+      }
     });
   }
 
