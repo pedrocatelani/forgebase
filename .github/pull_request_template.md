@@ -16,3 +16,7 @@
 ## Como testar esse PR?
 
 ->
+
+## Dependências
+
+## Como o Claude testou

@@ -1,0 +1,260 @@
+# ForgeBase: contexto do projeto
+
+Dicionário e guardrail para implementações futuras. Antes de escrever uma spec ou implementar algo, consulte este documento. Se a mudança contrariar algo daqui, atualize o documento junto com o código.
+
+> Levantamento feito em 2026-12-04 a partir do código (`master` em `106bf0d`), do repositório no GitHub, do repositório GAS e da documentação pública disponível da DoK.
+
+---
+
+## 1. O que é
+
+O ForgeBase é um app Flutter que facilita a vida de jogadores de **KeyForge**. Com ele, o jogador:
+
+- cadastra os próprios decks: escaneando o QR code da carta de identidade do deck, digitando o ID ou sincronizando com a conta na Decks of KeyForge;
+- consulta as estatísticas de cada deck (SAS, AERC, sinergia etc.), que vêm da API da **Decks of KeyForge (DoK)**;
+- navega por um ranking global com todos os decks cadastrados no app.
+
+Começou em 14/04/2025 como projeto de faculdade (Fatec São José do Rio Preto) de 4 amigos: Pedro Catelani, Tales Brandt, Gustavo Souza e Gustavo Minghetti. Projetos e serviços relacionados:
+
+| Projeto | O que é | Link |
+|---|---|---|
+| ForgeBase | Este app | https://github.com/pedrocatelani/forgebase |
+| GAS (Genetic Algorithm Score) | API/estudo em Python que pontua decks com algoritmo genético e simulação de batalhas, a partir de dados da DoK. Integração com o app planejada. | https://github.com/pedrocatelani/aerc-sas-kf |
+| Decks of KeyForge (DoK) | Site/API de terceiros que é a fonte de todas as estatísticas dos decks | https://decksofkeyforge.com |
+| Master Vault | Site oficial do KeyForge onde os decks são registrados | https://www.keyforgegame.com |
+| Trello | Board de tarefas do time (privado) | https://trello.com/b/ANMuRtHD/forgebase |
+| Challonge API | Integração planejada (torneios). Hoje só aparece na página About. | https://challonge.com/pt_BR/connect.html |
+
+---
+
+## 2. Glossário do domínio (KeyForge)
+
+| Termo | Significado | Onde aparece no código |
+|---|---|---|
+| **Deck** | No KeyForge, cada deck é único, gerado por algoritmo, com 36 cartas divididas em 3 casas. Não é possível montar ou alterar um deck. | Coleção `decks` |
+| **Casa (House)** | Facção. Todo deck tem exatamente 3. | `housesNames` (lista de 3), `houses` (com as cartas), `assets/houses/<nome>.png` |
+| **Expansão (Expansion)** | Coleção/set do deck, no formato `CALL_OF_THE_ARCHONS` | `expansion` |
+| **Æmber** | Recurso do jogo usado para forjar chaves | `expectedAember`, `aemberControl`, `bonusAember` |
+| **Chains** | Penalidade de compra de cartas no jogo | Rótulo `USER.CHAINS` na tela de usuário, com valor fixo `0` (feature planejada) |
+| **Master Vault** | Site oficial onde o deck é registrado e consultado | `lib/pages/mastervault.dart` (WebView) |
+| **ID do deck / Vault ID** | UUID de 36 caracteres que identifica o deck no Master Vault e na DoK | Campo `vaulId` e ID do documento Firestore |
+| **QR code do deck** | Fica na carta de identidade do deck. O scanner usa os últimos 17 caracteres e remove os hífens. | `lib/pages/idscanner.dart` |
+| **SAS** | Synergy And Antisynergy Rating: nota geral do deck calculada pela DoK | `sas`, `sasPercentile`, `synergy`, `antiSynergy` |
+| **AERC** | Nota base da DoK: soma dos traits do deck, sem contar sinergia | `aerc` (vem de `aercScore`) |
+| **Traits DoK** | Métricas que compõem o AERC | `expectedAember`, `aemberControl`, `creatureControl`, `efficiency`, `recursion`, `effectivePower`, `creatureProtection`, `disruption`, `other` |
+| **DoK API Key** | Chave pessoal que cada usuário gera no site da DoK. É obrigatória no cadastro. | `users.api_key` |
+| **GAS** | Genetic Algorithm Score: o projeto irmão de pesquisa | Página About |
+
+---
+
+## 3. Stack
+
+- **Flutter / Dart** (SDK `^3.7.0`), tema escuro próprio (`geistoidTheme` em `lib/pages/forgebase.dart`).
+- **Firebase**: projeto `forgebase-88b12`, com Auth (e-mail/senha) e Cloud Firestore. Só a plataforma **Android** está configurada (`firebase.json`, `firebase_options.dart`).
+- **Plataformas-alvo**: hoje só **Android**. Há plano de uma versão **Windows**: evite APIs ou plugins exclusivos de mobile quando houver alternativa multiplataforma, e isole o que for exclusivo (scanner, câmera, WebView).
+- **HTTP**: pacote `http` para chamar a DoK.
+- **i18n**: `easy_localization`, com `pt-BR` (padrão e fallback), `en` e `es`.
+- **UI**: `crystal_navigation_bar`, `carousel_slider`, `iconly`.
+- **Dispositivo**: `mobile_scanner` (QR), `camera`, `image_picker` (foto de perfil), `webview_flutter` (Master Vault), `url_launcher`.
+- Android: `applicationId = com.example.forgebase`, `minSdk = 23`.
+
+---
+
+## 4. Estrutura do código
+
+```
+lib/
+  main.dart                  Inicializa EasyLocalization e Firebase
+  firebase_options.dart      Gerado pelo FlutterFire
+  pages/                     Uma tela por arquivo; forgebase.dart define o MaterialApp e as rotas
+  components/                Widgets reutilizáveis
+  utils/
+    dok_api.dart             Cliente da API DoK + parser de deck
+    _firebase_collections.dart  Acesso ao Firestore (classe FirebaseColletion)
+    _auth_services.dart      Login, cadastro, logout, exclusão e edição de usuário
+    _get_info.dart           Leitura de um deck no Firestore
+    language.dart            Normalização de códigos de idioma <-> Locale
+    translate.dart           Wrapper translate(key): deixa a chave em maiúsculas e chama .tr()
+assets/
+  translations/{pt-BR,en,es}.json
+  houses/<casa>.png          Ícones das casas (nome em minúsculas, sem espaço)
+  instructions/instructionN.jpg  Imagens dos carrosséis (1–10 Master Vault, 11–18 cadastro)
+specs/                       Specs de features e este documento
+```
+
+Não existe camada de modelo: decks e usuários circulam como `Map<dynamic, dynamic>`. Não há gerência de estado: só `StatefulWidget` + `setState`.
+
+### Rotas (`lib/pages/forgebase.dart`)
+
+| Rota | Tela | Observação |
+|---|---|---|
+| `/login` | `LoginPage` | Rota inicial quando não há usuário logado |
+| `/register` | `RegisterPage` | Carrossel explica como obter a API Key da DoK |
+| `/user` | `UserPage` | Rota inicial quando há usuário logado. Perfil + "Meus decks" + botões de scanner e busca |
+| `/home` | `HomePage` | Decks globais, paginados (20 por vez) |
+| `/settings` | `SettingsPage` | Idioma + link para About |
+| `/about` | `AboutPage` | Textos fixos em inglês |
+| `/edituser` | `EditUserPage` | Foto, sincronização com a DoK, troca de senha, logout, exclusão de conta, nome/API Key |
+| `/camera` | `QRScannerScreen` | Scanner de QR + entrada manual de ID |
+| `/mastervault` | `MasterVault` | Recebe o ID (String) como argumento e abre keyforgegame.com |
+| `/deck` | `DeckPage` | Recebe `{"id": vaulId}` e lê o deck do Firestore |
+
+A navbar (`ForgebaseCrystalNavigationBar`) tem 3 abas, nesta ordem: `home`, `user`, `settings`. Cada tela declara o próprio `enum _SelectedTab { home, user, settings }` e navega para `'/${tab.name}'`. **O nome do valor do enum precisa ser igual ao nome da rota.**
+
+### Componentes
+
+| Componente | Uso |
+|---|---|
+| `CustomBackground` | Gradiente roxo → `#1C1B22` atrás das telas |
+| `CardWidget` | Card-resumo de deck (nome, 3 casas, SAS e 6 traits). Ao tocar, abre `/deck` |
+| `CardGradient`, `InfoCard` | Cabeçalho de seção e linha "rótulo / ícone / valor" na `DeckPage` |
+| `ForgebaseCrystalNavigationBar` | Navbar flutuante |
+| `ForgebaseActionIconButton` | Botão de ícone roxo (`#8A109F`) |
+| `ButtonNoOutline` | Botão transparente de largura total |
+| `PasswordField` | Campo de senha com botão para mostrar/ocultar |
+| `SearchHelper` (`search_dialog.dart`) | Diálogo de busca por nome com debounce de 500 ms |
+
+---
+
+## 5. Modelo de dados (Firestore)
+
+### `users/{email}`
+
+| Campo | Tipo | Descrição |
+|---|---|---|
+| `user` | string | E-mail (igual ao ID do documento) |
+| `api_key` | string | API Key da DoK, **em texto puro** |
+| `user_image` | string | Foto de perfil em base64 (< 1 MiB). Fica `''` quando não há foto |
+| `language` | string | `pt-BR` \| `en` \| `es` (sempre normalizado) |
+
+O nome de exibição fica no `displayName` do Firebase Auth, e não no documento.
+
+### `decks/{vaulId}`
+
+Gerado por `DoKApi.deckParse` mais o campo `user_email`:
+
+| Campo | Origem na DoK | Observação |
+|---|---|---|
+| `vaulId` | `keyforgeId` | **Grafia `vaulId` (sem "t") é intencional/legada.** Use-a em queries |
+| `name`, `expansion` | `name`, `expansion` | |
+| `sas`, `aerc`, `synergy`, `antiSynergy`, `sasPercentile` | `sasRating`, `aercScore`, `synergyRating`, `antisynergyRating`, `sasPercentile` | |
+| `creatureCount`, `actionCount`, `artifactCount`, `upgradeCount` | mesmo nome | |
+| `expectedAember`, `aemberControl`, `creatureControl`, `efficiency`, `recursion`, `effectivePower`, `creatureProtection`, `disruption`, `other` | `expectedAmber`, `amberControl`, mesmos nomes nos demais | Atenção: na DoK é *Amber*, no app é *Aember* |
+| `bonusAember` | `rawAmber` | |
+| `totalPower`, `totalArmor`, `keyCheatCount` | mesmo nome | |
+| `archivesTargetted` | `cardArchiveCount` | |
+| `archivesRandom` | `cardDrawCount` | Nome do campo não bate com a origem |
+| `houses` | `housesAndCards` | `[{name, cards: [{title, url}]}]` |
+| `housesNames` | `housesAndCards[].house` | Lista de 3 nomes de casa |
+| `lastSasUpdate` | `lastSasUpdate` | Usado para saber se o deck precisa ser atualizado |
+| `user_email` | (app) | Dono do deck. `''` = deck **abandonado** (o dono excluiu a conta), que qualquer usuário pode reivindicar |
+
+Campos ausentes na resposta viram `0`. A falta de `housesAndCards` lança `FormatException`.
+
+**Regras de posse:** um deck tem no máximo 1 dono. Se o usuário tentar cadastrar um deck de outro dono, a operação é recusada. Se o deck estiver abandonado, ele é reatribuído a quem cadastrou. Ao excluir a conta, os decks do usuário viram abandonados e não são apagados.
+
+---
+
+### Regras de segurança (`firestore.rules`)
+
+| Caminho | Regra atual |
+|---|---|
+| `users/{userEmail}` | Leitura e escrita só se `request.auth.token.email == userEmail` |
+| `decks/{deckId}` | Leitura e escrita para qualquer usuário autenticado |
+| Qualquer outro caminho | Negado |
+
+- O ID do documento do usuário precisa ser **exatamente** o e-mail do token (o Firebase Auth guarda o e-mail em minúsculas). Se o e-mail for gravado com outra caixa, o acesso é negado.
+- Não há índices compostos: as queries atuais (`orderBy` em um campo, `where user_email ==`) usam índices automáticos. Query nova que combine `where` com `orderBy` em outro campo exige criar `firestore.indexes.json`.
+- Toda nova coleção precisa de um `match` explícito: o fallback nega tudo.
+- O `firebase.json` ainda não tem a seção `"firestore"`, então o deploy pela CLI não funciona até ela ser adicionada. Alterações de regras são publicadas com `firebase deploy --only firestore:rules`, depois de revisadas.
+
+## 6. Integração com a DoK
+
+- Base: `https://decksofkeyforge.com/public-api/`
+- Autenticação: header `Api-Key: <chave do usuário>`
+- Endpoints usados:
+  - `GET v3/decks/{deckId}`: um deck. O retorno fica em `body.deck`.
+  - `GET v1/my-decks?page=N`: decks da conta do usuário. O app pagina a partir de 0 até receber uma lista vazia. Cada item vem em `item.deck`.
+- **Validação da API Key**: o app faz um `GET v3/decks/c340a4e0-eec2-4b80-b333-178b65b6f596` (deck fixo) e considera a chave válida se receber HTTP 200. Isso acontece no cadastro e na troca de chave.
+- O corpo da resposta é decodificado como UTF-8 (`response.bodyBytes`). Em modo debug, o corpo inteiro vai para o log.
+- **Limites**: a API não tem limite global. Alguns endpoints limitam requisições **por API Key**. Como cada usuário usa a própria chave, é improvável atingir o limite, mas trate HTTP 429 de forma amigável e evite laços de requisição desnecessários.
+
+---
+
+## 7. Fluxos principais
+
+1. **Cadastro**: nome, e-mail, senha, confirmação, API Key DoK e idioma. A API Key é validada → cria o usuário no Auth → `users/{email}` → `/home`.
+2. **Login**: Auth → lê `language` → `setLocale` → `/home`. "Esqueci a senha" usa `sendPasswordResetEmail`. O botão Google existe, mas **não faz nada** (`onTap: () {}`).
+3. **Adicionar deck por QR/ID**: `/camera` lê o QR (últimos 17 caracteres sem hífen) ou recebe o ID digitado → `/mastervault` com o ID → o usuário copia o ID, busca o deck na WebView do Master Vault e toca em salvar → o app pega os **últimos 36 caracteres da URL atual** como UUID → `saveDeck` → DoK `v3/decks` → Firestore → `/user`.
+4. **Sincronizar com a DoK** (`/edituser`): `importDoKDecks` → `saveOrUpdateDeck` para cada deck (insere, reivindica um abandonado, recusa se tiver outro dono ou atualiza se `lastSasUpdate` mudou).
+5. **Decks globais** (`/home`): `orderBy` em `sas | name | aerc | synergy`, crescente ou decrescente, `limit(20)` + `startAfterDocument`. **Com busca ativa, carrega a coleção inteira** e filtra pelo nome no cliente.
+6. **Meus decks** (`/user`): stream em `decks where user_email == email`, com ordenação e busca feitas no cliente.
+7. **Idioma** (`/settings`): grava em `users.language` e aplica com `setLocale`. Se der erro, volta ao idioma anterior.
+
+---
+
+## 8. Convenções e guardrails
+
+### Gerais
+- Siga o `CLAUDE.md`: specs em `/specs`, poucos comentários, sem commits/PRs automáticos.
+- **README da feature = descrição do PR**, que segue o modelo `.github/pull_request_template.md`: link do card no Trello, natureza, mudanças, como testar, dependências e como o Claude testou. Quando pedido, preencha esse modelo de forma objetiva.
+- Cada spec deve referenciar o card do Trello correspondente quando houver ([board](https://trello.com/b/ANMuRtHD/forgebase)).
+- Commits no padrão Conventional Commits com escopo: `feat(lib/)`, `fix(userPage)`, `refactor(components)`.
+
+### Textos e i18n
+- **Toda string visível passa por `translate('SECAO.CHAVE')`**, e a chave precisa existir nos **três** arquivos (`pt-BR`, `en`, `es`). Os arquivos JSON têm BOM UTF-8: mantenha.
+- Seções de chave atuais: `COMMON, AUTH, REGISTER, HOME, USER, EDIT_USER, SCANNER, DECK, MASTER_VAULT, FIREBASE, LANGUAGES`. Prefira reaproveitar uma seção antes de criar outra.
+- Interpolação: `namedArgs` com `{nome}` no JSON.
+- Idioma novo: adicionar em `main.dart` (`supportedLocales`), em `language.dart` (as duas tabelas), nos itens de idioma das telas Settings/EditUser e criar o JSON.
+
+### Dados
+- Nunca renomeie campos do Firestore (`vaulId`, `user_email`, `api_key`...) sem uma spec de migração: há dados em produção.
+- Campos novos de deck entram em `DoKApi.deckParse` com fallback (`?? 0`) e passam a existir só em decks salvos ou sincronizados depois da mudança. Leituras precisam tolerar o campo ausente.
+- Antes de gravar um deck, respeite as regras de posse e abandono da seção 5.
+- Ícone de casa: `assets/houses/${house.toLowerCase()}.png`. Casa nova da DoK precisa do PNG, senão a imagem falha.
+
+### UI e navegação
+- Telas com navbar: `extendBody: true` + `ForgebaseCrystalNavigationBar` + `enum _SelectedTab { home, user, settings }`.
+- Use os componentes existentes antes de criar novos. A paleta está no tema (`#1C1B22` fundo, `#B692F6` primária, `#FFB800` secundária) e nos roxos `#8A50EE` (navbar) e `#8A109F` (ações).
+- Feedback ao usuário via `SnackBar`. Depois de `await`, cheque `mounted` antes de usar o `context`.
+- Ao ligar o loading de ações assíncronas, faça guarda contra toque duplo (ver `_isSavingDeck` em `mastervault.dart`).
+
+### Testes e validação
+- Existe apenas `test/widget_test.dart` (carrega a tradução pt-BR). Rode `flutter analyze` e `flutter test` antes de entregar.
+
+---
+
+## 9. Débitos técnicos e riscos conhecidos
+
+Registrados para que nenhuma implementação piore estes pontos sem perceber. Corrigi-los exige spec própria.
+
+| # | Ponto | Onde |
+|---|---|---|
+| 1 | API Key da DoK salva em texto puro no Firestore | `users.api_key` |
+| 2 | Regra de `decks` permite que qualquer usuário autenticado altere ou apague o deck de outro. As regras de posse da seção 5 só são aplicadas no cliente | `firestore.rules` |
+| 3 | Foto de perfil em base64 dentro do documento (limite de 1 MiB do Firestore) | `uploadUserImage` |
+| 4 | Busca global carrega a coleção `decks` inteira | `home.dart` |
+| 5 | O ID do deck no Master Vault é extraído dos últimos 36 caracteres da URL (frágil se a URL mudar) | `mastervault.dart` |
+| 6 | O QR code é interpretado como "últimos 17 caracteres sem hífen" | `idscanner.dart` |
+| 7 | A validação da API Key depende de um deck fixo continuar existindo na DoK | `_auth_services.dart`, `_firebase_collections.dart` |
+| 8 | `sasPercentile.toString().substring(0, 4)` quebra quando o valor tem menos de 4 caracteres | `deck.dart` |
+| 9 | Textos fixos sem tradução: "Settings", "About Us", toda a página About | `settings.dart`, `about.dart` |
+| 10 | Login com Google sem implementação; Chains com valor fixo `0` (ambos planejados, não remover) | `login.dart`, `user.dart` |
+| 11 | Mistura de `pushNamed` e `pushReplacementNamed` entre as abas (a pilha de telas cresce) | telas com navbar |
+| 12 | `applicationId` ainda é `com.example.forgebase`; `pubspec.yaml` mantém a descrição padrão | Android / pubspec |
+| 13 | Nomes com erro de digitação mantidos por compatibilidade: `FirebaseColletion`, `vaulId` | utils |
+| 14 | Sem camada de modelo tipado, decks circulam como `Map` | geral |
+
+---
+
+## 10. Decisões e questões em aberto
+
+### Decididas (2026-12-04)
+- Plataforma atual: Android. Windows planejado.
+- Challonge, Chains, login com Google e integração com a GAS estão no roadmap: não remover os pontos de entrada.
+- Regras do Firestore versionadas em `firestore.rules`. Ainda não há índices compostos.
+- DoK: sem limite global de requisições; alguns endpoints limitam por API Key.
+- O modelo de README de feature é o `.github/pull_request_template.md`.
+
+### Em aberto
+1. Endurecer a regra de `decks` (débito 2): permitir criar só com `user_email` igual ao e-mail do usuário, atualizar só se for dono ou se o deck estiver abandonado, e negar exclusão. Precisa de spec e de teste no emulador antes do deploy.

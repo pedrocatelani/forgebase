@@ -3,6 +3,7 @@
 - Sempre trabalhe em cima da `master` atualizada, ou da branch da feature atual.
 - Minimize comentários no código, mantendo apenas o necessário.
 - Trabalhe sempre com specs, que ficam na pasta `/specs` na raiz do repositório.
+- Antes de planejar ou implementar, consulte [specs/PROJECT_CONTEXT.md](specs/PROJECT_CONTEXT.md) (glossário, modelo de dados, convenções e guardrails) e mantenha-o atualizado.
 - Sempre que possível, faça o planejamento com o Opus e a implementação com o Sonnet.
 - Não faça commits, pushes ou PRs: o dev revisa o código após a implementação e ele mesmo commita, faz push e abre o PR.
-- Sempre que pedido, complemente o README da feature conforme o modelo (se necessário, adicione informações objetivas).
+- Sempre que pedido, complemente o README da feature conforme o modelo em `.github/pull_request_template.md` (se necessário, adicione informações objetivas).
