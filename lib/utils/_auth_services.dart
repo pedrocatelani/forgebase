@@ -17,14 +17,17 @@ class AuthService {
     BuildContext context,
   ) async {
     try {
+      final normalizedEmail = email.trim().toLowerCase();
       UserCredential credential = await _auth.signInWithEmailAndPassword(
-        email: email,
+        email: normalizedEmail,
         password: password,
       );
 
       // ignore: unnecessary_null_comparison
       if (credential != null) {
-        final language = await _database.getUserLanguage(email);
+        final language = await _database.getUserLanguage(
+          credential.user!.email!,
+        );
         // ignore: use_build_context_synchronously
         await context.setLocale(localeFromLanguageCode(language));
         // ignore: use_build_context_synchronously
@@ -52,22 +55,26 @@ class AuthService {
   ) async {
     try {
       if (password == confirmPassword) {
+        final normalizedEmail = email.trim().toLowerCase();
         String dokiD = 'c340a4e0-eec2-4b80-b333-178b65b6f596';
         final result = await dokApi.getStatistics(dokiD, apiKey);
 
         if (result['status'] == 200) {
           UserCredential credential = await _auth
-              .createUserWithEmailAndPassword(email: email, password: password);
+              .createUserWithEmailAndPassword(
+                email: normalizedEmail,
+                password: password,
+              );
           await credential.user!.updateDisplayName(name);
 
           var data = {
-            'user': email,
+            'user': normalizedEmail,
             'api_key': apiKey,
             'user_image': '',
             'language': normalizeLanguageCode(language),
           };
 
-          await _database.insertUser(email, data);
+          await _database.insertUser(normalizedEmail, data);
 
           // ignore: use_build_context_synchronously
           Navigator.pushReplacementNamed(context, "/home");
