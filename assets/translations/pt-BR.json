@@ -79,6 +79,7 @@
     "LANGUAGE": "Idioma"
   },
   "SCANNER": {
+    "ADD_DECK": "Adicionar deck",
     "DECK_FOUND": "Deck encontrado!",
     "DECK_FOUND_MESSAGE": "Deck: {id}!\nDeseja adicioná-lo aos seus decks?",
     "DECK_NOT_ADDED": "Deck não adicionado!",
@@ -112,6 +113,7 @@
   },
   "MASTER_VAULT": {
     "ID_COPIED": "ID copiado!",
+    "INCOMPLETE_DECK_DATA": "A API retornou dados incompletos para este deck. Tente novamente mais tarde.",
     "INVALID_ID": "ID inválido",
     "INVALID_URL": "URL inválida",
     "SAVE_ERROR": "Erro ao salvar deck. Tente de novo.",

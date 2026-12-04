@@ -79,6 +79,7 @@
     "LANGUAGE": "Idioma"
   },
   "SCANNER": {
+    "ADD_DECK": "Añadir mazo",
     "DECK_FOUND": "¡Mazo encontrado!",
     "DECK_FOUND_MESSAGE": "Mazo: {id}!\n¿Desea añadirlo a sus mazos?",
     "DECK_NOT_ADDED": "¡Mazo no añadido!",
@@ -112,6 +113,7 @@
   },
   "MASTER_VAULT": {
     "ID_COPIED": "¡ID copiado!",
+    "INCOMPLETE_DECK_DATA": "La API devolvió datos incompletos para este mazo. Inténtalo de nuevo más tarde.",
     "INVALID_ID": "ID inválido",
     "INVALID_URL": "URL inválida",
     "SAVE_ERROR": "Error al guardar. Reintente.",
