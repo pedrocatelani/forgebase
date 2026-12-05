@@ -181,10 +181,10 @@ Campos ausentes na resposta viram `0`. A falta de `housesAndCards` lança `Forma
 - Autenticação: header `Api-Key: <chave do usuário>`
 - Endpoints usados:
   - `GET v3/decks/{deckId}`: um deck. O retorno fica em `body.deck`.
-  - `GET v1/my-decks?page=N`: decks da conta do usuário. O app pagina a partir de 0 até receber uma lista vazia. Cada item vem em `item.deck`.
+  - `GET v1/my-decks?page=N`: decks da conta do usuário. Devolve só os decks **owned**, 100 por página; o app pagina a partir de 0 até receber uma página com menos de 100 decks (timeout de 30 s por requisição). Cada item vem em `item.deck`.
 - **Validação da API Key**: o app faz um `GET v3/decks/c340a4e0-eec2-4b80-b333-178b65b6f596` (deck fixo) e considera a chave válida se receber HTTP 200. Isso acontece no cadastro e na troca de chave.
 - O corpo da resposta é decodificado como UTF-8 (`response.bodyBytes`). Em modo debug, o corpo inteiro vai para o log.
-- **Limites**: a API não tem limite global. Alguns endpoints limitam requisições **por API Key**. Como cada usuário usa a própria chave, é improvável atingir o limite, mas trate HTTP 429 de forma amigável e evite laços de requisição desnecessários.
+- **Limites**: **25 requisições por minuto por API Key** (o contador zera a cada minuto); acima disso, HTTP 429. Chave inexistente: HTTP 401. Trate ambos de forma amigável e evite laços de requisição desnecessários.
 
 ---
 
@@ -193,7 +193,7 @@ Campos ausentes na resposta viram `0`. A falta de `housesAndCards` lança `Forma
 1. **Cadastro**: nome, e-mail, senha, confirmação, API Key DoK e idioma. A API Key é validada → cria o usuário no Auth → `users/{email}` → `/home`.
 2. **Login**: Auth → lê `language` → `setLocale` → `/home`. "Esqueci a senha" usa `sendPasswordResetEmail`. O botão Google existe, mas **não faz nada** (`onTap: () {}`).
 3. **Adicionar deck por QR/ID**: `/camera` lê o QR (últimos 17 caracteres sem hífen) ou recebe o ID digitado → `/mastervault` com o ID → o usuário copia o ID, busca o deck na WebView do Master Vault e toca em salvar → o app pega os **últimos 36 caracteres da URL atual** como UUID → `saveDeck` → DoK `v3/decks` → Firestore → `/user`.
-4. **Sincronizar com a DoK** (`/edituser`): `importDoKDecks` → `saveOrUpdateDeck` para cada deck (insere, reivindica um abandonado, recusa se tiver outro dono ou atualiza se `lastSasUpdate` mudou).
+4. **Sincronizar com a DoK** (`/edituser`): `syncDoK` chama `importDoKDecks` (qualquer falha vira `status` 0 ou o HTTP da DoK) e, para cada deck (blocos de 10 em paralelo), lê `decks/{vaulId}` com `doc.get`: insere se não existe, reivindica se abandonado, ignora se tiver outro dono, ou regrava se `_needsUpdate` (campos de SAS/estatísticas mudaram, falta `owner_name` ou alguma carta não tem `rarity`). Devolve um `DeckSyncResult` (added, claimed, updated, unchanged, failed, ownedByOthers); a UI mostra progresso no botão e um resumo no final, ou SnackBar de erro por status (401, 429, 0, outro).
 5. **Decks globais** (`/home`): `orderBy` em `sas | name | aerc | synergy`, crescente ou decrescente, `limit(20)` + `startAfterDocument`. **Com busca ativa, carrega a coleção inteira** e filtra pelo nome no cliente.
 6. **Meus decks** (`/user`): stream em `decks where user_email == email`, com ordenação e busca feitas no cliente.
 7. **Idioma** (`/settings`): grava em `users.language` e aplica com `setLocale`. Se der erro, volta ao idioma anterior.
@@ -251,7 +251,7 @@ Registrados para que nenhuma implementação piore estes pontos sem perceber. Co
 | 12 | `applicationId` ainda é `com.example.forgebase`; `pubspec.yaml` mantém a descrição padrão | Android / pubspec |
 | 13 | Nomes com erro de digitação mantidos por compatibilidade: `FirebaseColletion`, `vaulId` | utils |
 | 14 | Sem camada de modelo tipado, decks circulam como `Map` | geral |
-| 15 | Decks antigos não têm os campos novos das cartas nem `owner_name` (o nome é preenchido por `syncOwnerName`). O botão **Reconstruir** (só o dono) regrava o deck inteiro a partir da DoK e é a forma de atualizá-los | `deck.dart`, `rebuildDeck` |
+| 15 | Decks antigos não têm os campos novos das cartas nem `owner_name` (o nome é preenchido por `syncOwnerName`). A sincronização com a DoK também regrava esses decks (via `_needsUpdate`). O botão **Reconstruir** (só o dono) regrava o deck inteiro a partir da DoK e é a forma de atualizá-los | `deck.dart`, `rebuildDeck` |
 
 ---
 

@@ -75,7 +75,20 @@
     "DELETE_ACCOUNT": "Eliminar cuenta",
     "LOGOUT": "Salir",
     "SYNC_DECKS_WITH_DOK": "Sincronizar con DoK",
-    "SYNCING_DECKS": "Sincronizando...",
+    "SYNC_FETCHING": "Buscando mazos en DoK... ({count})",
+    "SYNC_PROGRESS": "Actualizando mazos {done}/{total}",
+    "SYNC_DONE_TITLE": "Sincronización completada",
+    "SYNC_ADDED": "{count} nuevo(s)",
+    "SYNC_CLAIMED": "{count} abandonado(s) reclamado(s)",
+    "SYNC_UPDATED": "{count} actualizado(s)",
+    "SYNC_UNCHANGED": "{count} sin cambios",
+    "SYNC_OWNED_BY_OTHERS": "{count} con otro dueño",
+    "SYNC_FAILED": "{count} con error al guardar",
+    "SYNC_NO_DECKS": "No se encontraron mazos en tu cuenta de DoK.",
+    "SYNC_ERROR_API_KEY": "API Key de DoK inválida. Revisa la clave de arriba.",
+    "SYNC_ERROR_RATE_LIMIT": "Límite de solicitudes de DoK alcanzado. Inténtalo de nuevo en 1 minuto.",
+    "SYNC_ERROR_NETWORK": "No se pudo conectar con DoK. Revisa tu conexión a internet.",
+    "SYNC_ERROR_STATUS": "Error en DoK (status {status}).",
     "LANGUAGE": "Idioma"
   },
   "SCANNER": {
@@ -199,19 +212,12 @@
   },
   "FIREBASE": {
     "ABANDONED_DECK_FOUND": "Mazo abandonado encontrado",
-    "ABANDONED_DECK_FOUND_NAMED": "Mazo abandonado: {name}",
     "DECK_ALREADY_REGISTERED": "Mazo ya registrado",
-    "DECK_ALREADY_UP_TO_DATE": "¡{name} ya está actualizado!",
     "DECK_FIND_ERROR": "¡Error: {status}!",
     "DECK_REBUILT": "¡Mazo reconstruido!",
     "DECK_REBUILD_ERROR": "Error al reconstruir el mazo (status {status}).",
-    "DECK_OWNED_BY_ANOTHER_USER": "¡{name} ya tiene dueño!",
-    "DECK_REGISTERED_NAMED": "¡{name} registrado!",
     "DECK_SAVED": "¡Mazo guardado!",
-    "DECK_UPDATED_NAMED": "¡{name} actualizado!",
-    "DECKS_SYNCED": "¡Mazos sincronizados!",
-    "IMAGE_TOO_LARGE": "Imagen > 1MB",
-    "SYNC_ERROR": "¡Error! Revise la API y la red."
+    "IMAGE_TOO_LARGE": "Imagen > 1MB"
   },
   "LANGUAGES": {
     "PT": "Portugués",

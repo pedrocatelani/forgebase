@@ -228,126 +228,118 @@ class FirebaseColletion {
     return false;
   }
 
-  Future<int> saveOrUpdateDeck(
-    var deck,
-    userEmail,
-    context, {
-    bool showMessages = false,
+  static const _syncedFields = [
+    'name',
+    'lastSasUpdate',
+    'sas',
+    'aerc',
+    'synergy',
+    'antiSynergy',
+    'sasPercentile',
+    'expectedAember',
+    'aemberControl',
+    'creatureControl',
+    'efficiency',
+    'recursion',
+    'effectivePower',
+    'creatureProtection',
+    'disruption',
+    'other',
+  ];
+
+  bool _needsUpdate(Map<String, dynamic> onDb, Map fresh) {
+    for (final field in _syncedFields) {
+      if (onDb[field] != fresh[field]) return true;
+    }
+    if (onDb['owner_name'] == null) return true;
+
+    final houses = onDb['houses'];
+    if (houses is List) {
+      for (final house in houses) {
+        final cards = house is Map ? house['cards'] : null;
+        if (cards is! List) continue;
+        for (final card in cards) {
+          if (card is Map && !card.containsKey('rarity')) return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  Future<DeckSyncResult> syncDoK(
+    String userEmail, {
+    void Function(int done, int total)? onProgress,
+    void Function(int decksFetched)? onFetch,
   }) async {
-    final checkDeckRegistered =
-        await _db
-            .collection('decks')
-            .where('vaulId', isEqualTo: deck["vaulId"])
-            .get();
+    final result = DeckSyncResult();
 
-    if (checkDeckRegistered.docs.isEmpty) {
-      await insertDeck(userEmail, deck["vaulId"], deck);
+    final Map imported;
+    try {
+      final apiKey = await getApiKey(userEmail);
+      imported = await dokApi.importDoKDecks(apiKey, onPage: onFetch);
+    } catch (_) {
+      result.status = 0;
+      return result;
+    }
 
-      if (showMessages) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              translate(
-                'FIREBASE.DECK_REGISTERED_NAMED',
-                namedArgs: {'name': deck['name'].toString()},
-              ),
-            ),
-          ),
-        );
+    if (imported['status'] != 200) {
+      result.status = imported['status'] as int;
+      return result;
+    }
+
+    final decks = List<Map>.from(imported['decks']);
+    final total = decks.length;
+    var done = 0;
+
+    Future<void> process(Map deck) async {
+      try {
+        final id = deck['vaulId'] as String;
+        final snapshot = await _db.collection('decks').doc(id).get();
+        final data = Map<String, dynamic>.from(deck);
+
+        if (!snapshot.exists) {
+          await insertDeck(userEmail, id, data);
+          result.added++;
+        } else {
+          final onDb = snapshot.data() ?? {};
+          final owner = onDb['user_email'];
+          if (owner == '') {
+            await insertDeck(userEmail, id, data);
+            result.claimed++;
+          } else if (owner != userEmail) {
+            result.ownedByOthers.add(deck['name'].toString());
+          } else if (_needsUpdate(onDb, deck)) {
+            await insertDeck(userEmail, id, data);
+            result.updated++;
+          } else {
+            result.unchanged++;
+          }
+        }
+      } catch (_) {
+        result.failed++;
       }
-
-      return 0;
+      done++;
+      onProgress?.call(done, total);
     }
 
-    Map deckOnDb = checkDeckRegistered.docs[0].data();
-
-    if (deckOnDb["user_email"] == "") {
-      await insertDeck(userEmail, deck["vaulId"], deck);
-
-      if (showMessages) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              translate(
-                'FIREBASE.ABANDONED_DECK_FOUND_NAMED',
-                namedArgs: {'name': deck['name'].toString()},
-              ),
-            ),
-          ),
-        );
-      }
-
-      return 0;
+    onProgress?.call(0, total);
+    for (var i = 0; i < total; i += 10) {
+      await Future.wait(decks.skip(i).take(10).map(process));
     }
 
-    if (deckOnDb["user_email"] != userEmail) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            translate(
-              'FIREBASE.DECK_OWNED_BY_ANOTHER_USER',
-              namedArgs: {'name': deck['name'].toString()},
-            ),
-          ),
-        ),
-      );
-
-      return 1;
-    }
-
-    if (deckOnDb["lastSasUpdate"] != deck["lastSasUpdate"]) {
-      await insertDeck(userEmail, deck["vaulId"], deck);
-
-      if (showMessages) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              translate(
-                'FIREBASE.DECK_UPDATED_NAMED',
-                namedArgs: {'name': deck['name'].toString()},
-              ),
-            ),
-          ),
-        );
-      }
-
-      return 0;
-    }
-
-    if (showMessages) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            translate(
-              'FIREBASE.DECK_ALREADY_UP_TO_DATE',
-              namedArgs: {'name': deck['name'].toString()},
-            ),
-          ),
-        ),
-      );
-    }
-
-    return 0;
+    return result;
   }
+}
 
-  Future<int> syncDoK(String userEmail, BuildContext context) async {
-    final apiKey = await getApiKey(userEmail);
-    final decks = await DoKApi().importDoKDecks(apiKey);
+class DeckSyncResult {
+  int status = 200;
+  int added = 0;
+  int claimed = 0;
+  int updated = 0;
+  int unchanged = 0;
+  int failed = 0;
+  final List<String> ownedByOthers = [];
 
-    if (decks["status"] == 200) {
-      for (var deck in decks["decks"]) {
-        await saveOrUpdateDeck(deck, userEmail, context);
-      }
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(translate('FIREBASE.DECKS_SYNCED'))),
-      );
-    } else {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(translate('FIREBASE.SYNC_ERROR'))));
-    }
-
-    return 0;
-  }
+  int get total =>
+      added + claimed + updated + unchanged + failed + ownedByOthers.length;
 }

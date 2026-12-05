@@ -113,37 +113,51 @@ class DoKApi {
     return parsed;
   }
 
-  Future<Map<dynamic, dynamic>> importDoKDecks(String apiKey) async {
-    int count = 0;
-    List decks = [];
-    http.Response response;
-    List responseDecks;
+  Future<Map<dynamic, dynamic>> importDoKDecks(
+    String apiKey, {
+    void Function(int decksFetched)? onPage,
+  }) async {
+    int page = 0;
+    final decks = [];
 
-    while (true) {
-      var url = Uri.parse(
-        "https://decksofkeyforge.com/public-api/v1/my-decks?page=$count",
-      );
+    try {
+      while (true) {
+        final url = Uri.parse(
+          "https://decksofkeyforge.com/public-api/v1/my-decks?page=$page",
+        );
 
-      response = await http.get(url, headers: {"Api-Key": apiKey});
+        final response = await http
+            .get(url, headers: {"Api-Key": apiKey})
+            .timeout(const Duration(seconds: 30));
 
-      if (response.statusCode == 200) {
-        responseDecks = json.decode(utf8.decode(response.bodyBytes));
+        if (response.statusCode != 200) {
+          return {"status": response.statusCode};
+        }
 
+        final responseDecks = json.decode(utf8.decode(response.bodyBytes));
+        if (responseDecks is! List) {
+          return {"status": 0};
+        }
         if (responseDecks.isEmpty) {
           break;
         }
 
-        for (var deck in responseDecks) {
-          decks.add(deckParse(deck["deck"]));
+        for (var item in responseDecks) {
+          final deck = item is Map ? item["deck"] : null;
+          if (deck is! Map) continue;
+          final id = deck["keyforgeId"];
+          if (id is! String || id.length != 36) continue;
+          decks.add(deckParse(deck));
         }
-      } else {
-        //caso haja erro na solicitação
-        return {"status": response.statusCode};
-      }
 
-      count++;
+        onPage?.call(decks.length);
+        if (responseDecks.length < 100) break;
+        page++;
+      }
+    } catch (_) {
+      return {"status": 0};
     }
 
-    return {"status": response.statusCode, "decks": decks};
+    return {"status": 200, "decks": decks};
   }
 }

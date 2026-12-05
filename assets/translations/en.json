@@ -75,7 +75,20 @@
     "DELETE_ACCOUNT": "Delete Account",
     "LOGOUT": "Logout",
     "SYNC_DECKS_WITH_DOK": "Sync decks with DoK",
-    "SYNCING_DECKS": "Syncing decks......",
+    "SYNC_FETCHING": "Fetching decks from DoK... ({count})",
+    "SYNC_PROGRESS": "Updating decks {done}/{total}",
+    "SYNC_DONE_TITLE": "Sync complete",
+    "SYNC_ADDED": "{count} new",
+    "SYNC_CLAIMED": "{count} abandoned claimed",
+    "SYNC_UPDATED": "{count} updated",
+    "SYNC_UNCHANGED": "{count} unchanged",
+    "SYNC_OWNED_BY_OTHERS": "{count} owned by someone else",
+    "SYNC_FAILED": "{count} failed to save",
+    "SYNC_NO_DECKS": "No decks found in your DoK account.",
+    "SYNC_ERROR_API_KEY": "Invalid DoK API Key. Check the key above.",
+    "SYNC_ERROR_RATE_LIMIT": "DoK request limit reached. Try again in 1 minute.",
+    "SYNC_ERROR_NETWORK": "Could not reach DoK. Check your internet connection.",
+    "SYNC_ERROR_STATUS": "DoK error (status {status}).",
     "LANGUAGE": "Language"
   },
   "SCANNER": {
@@ -199,19 +212,12 @@
   },
   "FIREBASE": {
     "ABANDONED_DECK_FOUND": "You discovered an abandoned deck",
-    "ABANDONED_DECK_FOUND_NAMED": "You discovered an abandoned deck: {name}",
     "DECK_ALREADY_REGISTERED": "This deck is already registered",
-    "DECK_ALREADY_UP_TO_DATE": "The deck {name} is already up to date!",
     "DECK_FIND_ERROR": "Error finding deck! {status}",
     "DECK_REBUILT": "Deck rebuilt!",
     "DECK_REBUILD_ERROR": "Error rebuilding the deck (status {status}).",
-    "DECK_OWNED_BY_ANOTHER_USER": "The deck {name} already belongs to another user!",
-    "DECK_REGISTERED_NAMED": "The deck {name} has been registered!",
     "DECK_SAVED": "Success!\nDeck saved!",
-    "DECK_UPDATED_NAMED": "The deck {name} has been updated!",
-    "DECKS_SYNCED": "Decks synchronized!",
-    "IMAGE_TOO_LARGE": "Image too large (larger than 1MB)",
-    "SYNC_ERROR": "Something went wrong!\nVerify your API Key and internet connection!"
+    "IMAGE_TOO_LARGE": "Image too large (larger than 1MB)"
   },
   "LANGUAGES": {
     "PT": "Português",

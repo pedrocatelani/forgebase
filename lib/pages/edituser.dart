@@ -44,6 +44,150 @@ class _EditUserPageState extends State<EditUserPage> {
     }
   }
 
+  bool _isSyncing = false;
+  String? _syncProgress;
+
+  Future<void> _syncDecks() async {
+    setState(() {
+      _isSyncing = true;
+      _syncProgress = translate(
+        'EDIT_USER.SYNC_FETCHING',
+        namedArgs: {'count': '0'},
+      );
+    });
+
+    DeckSyncResult result;
+    try {
+      result = await database.syncDoK(
+        user!.email!,
+        onFetch: (count) {
+          if (!mounted) return;
+          setState(() {
+            _syncProgress = translate(
+              'EDIT_USER.SYNC_FETCHING',
+              namedArgs: {'count': count.toString()},
+            );
+          });
+        },
+        onProgress: (done, total) {
+          if (!mounted) return;
+          setState(() {
+            _syncProgress = translate(
+              'EDIT_USER.SYNC_PROGRESS',
+              namedArgs: {'done': done.toString(), 'total': total.toString()},
+            );
+          });
+        },
+      );
+    } catch (_) {
+      result = DeckSyncResult()..status = 0;
+    }
+
+    if (!mounted) return;
+    setState(() => _isSyncing = false);
+
+    if (result.status == 200) {
+      _showSyncSummary(result);
+    } else {
+      ScaffoldMessenger.of(context)
+        ..clearSnackBars()
+        ..showSnackBar(
+          SnackBar(content: Text(_syncErrorMessage(result.status))),
+        );
+    }
+  }
+
+  String _syncErrorMessage(int status) {
+    switch (status) {
+      case 401:
+        return translate('EDIT_USER.SYNC_ERROR_API_KEY');
+      case 429:
+        return translate('EDIT_USER.SYNC_ERROR_RATE_LIMIT');
+      case 0:
+        return translate('EDIT_USER.SYNC_ERROR_NETWORK');
+      default:
+        return translate(
+          'EDIT_USER.SYNC_ERROR_STATUS',
+          namedArgs: {'status': status.toString()},
+        );
+    }
+  }
+
+  void _showSyncSummary(DeckSyncResult result) {
+    Widget line(IconData icon, String key, int count) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Row(
+          children: [
+            Icon(icon, size: 20),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                translate(key, namedArgs: {'count': count.toString()}),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    final lines = <Widget>[
+      if (result.added > 0)
+        line(Icons.add_circle_outline, 'EDIT_USER.SYNC_ADDED', result.added),
+      if (result.claimed > 0)
+        line(
+          Icons.inventory_2_outlined,
+          'EDIT_USER.SYNC_CLAIMED',
+          result.claimed,
+        ),
+      if (result.updated > 0)
+        line(Icons.sync, 'EDIT_USER.SYNC_UPDATED', result.updated),
+      if (result.unchanged > 0)
+        line(
+          Icons.check_circle_outline,
+          'EDIT_USER.SYNC_UNCHANGED',
+          result.unchanged,
+        ),
+      if (result.ownedByOthers.isNotEmpty) ...[
+        line(
+          Icons.block,
+          'EDIT_USER.SYNC_OWNED_BY_OTHERS',
+          result.ownedByOthers.length,
+        ),
+        Padding(
+          padding: const EdgeInsets.only(left: 28),
+          child: Text(result.ownedByOthers.join('\n')),
+        ),
+      ],
+      if (result.failed > 0)
+        line(Icons.error_outline, 'EDIT_USER.SYNC_FAILED', result.failed),
+    ];
+
+    showDialog(
+      context: context,
+      builder:
+          (context) => AlertDialog(
+            title: Text(translate('EDIT_USER.SYNC_DONE_TITLE')),
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children:
+                    result.total == 0
+                        ? [Text(translate('EDIT_USER.SYNC_NO_DECKS'))]
+                        : lines,
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context),
+                child: Text(translate('COMMON.CLOSE')),
+              ),
+            ],
+          ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     var txtUserEmail = TextEditingController(text: user?.email);
@@ -137,26 +281,7 @@ class _EditUserPageState extends State<EditUserPage> {
                     ),
                   ),
                   ElevatedButton(
-                    onPressed: () async {
-                      showDialog(
-                        barrierDismissible: false,
-                        context: context,
-                        builder:
-                            (context) => AlertDialog(
-                              title: Text(translate('EDIT_USER.SYNCING_DECKS')),
-                              actions: [
-                                Row(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [CircularProgressIndicator()],
-                                ),
-                              ],
-                            ),
-                      );
-
-                      final nav = Navigator.of(context);
-                      await database.syncDoK(user!.email!, context);
-                      nav.pop();
-                    },
+                    onPressed: _isSyncing ? null : _syncDecks,
                     style: ElevatedButton.styleFrom(
                       minimumSize: Size(double.infinity, 60),
                       backgroundColor: Color.fromARGB(0, 255, 255, 255),
@@ -166,10 +291,21 @@ class _EditUserPageState extends State<EditUserPage> {
                       mainAxisAlignment: MainAxisAlignment.center,
                       spacing: 8,
                       children: [
-                        Icon(Icons.sync_rounded),
-                        Text(
-                          translate('EDIT_USER.SYNC_DECKS_WITH_DOK'),
-                          style: TextStyle(fontSize: 18),
+                        if (_isSyncing)
+                          const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        else
+                          Icon(Icons.sync_rounded),
+                        Flexible(
+                          child: Text(
+                            _isSyncing
+                                ? (_syncProgress ?? '')
+                                : translate('EDIT_USER.SYNC_DECKS_WITH_DOK'),
+                            style: TextStyle(fontSize: 18),
+                          ),
                         ),
                       ],
                     ),
