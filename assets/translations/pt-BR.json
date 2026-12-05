@@ -75,7 +75,20 @@
     "DELETE_ACCOUNT": "Excluir conta",
     "LOGOUT": "Sair",
     "SYNC_DECKS_WITH_DOK": "Sincronizar com DoK",
-    "SYNCING_DECKS": "Sincronizando...",
+    "SYNC_FETCHING": "Buscando decks na DoK… ({count})",
+    "SYNC_PROGRESS": "Atualizando decks {done}/{total}",
+    "SYNC_DONE_TITLE": "Sincronização concluída",
+    "SYNC_ADDED": "{count} novo(s)",
+    "SYNC_CLAIMED": "{count} abandonado(s) reivindicado(s)",
+    "SYNC_UPDATED": "{count} atualizado(s)",
+    "SYNC_UNCHANGED": "{count} sem mudanças",
+    "SYNC_OWNED_BY_OTHERS": "{count} com outro dono",
+    "SYNC_FAILED": "{count} com erro ao gravar",
+    "SYNC_NO_DECKS": "Nenhum deck encontrado na sua conta da DoK.",
+    "SYNC_ERROR_API_KEY": "API Key da DoK inválida. Confira a chave acima.",
+    "SYNC_ERROR_RATE_LIMIT": "Limite de requisições da DoK atingido. Tente de novo em 1 minuto.",
+    "SYNC_ERROR_NETWORK": "Não foi possível falar com a DoK. Verifique sua internet.",
+    "SYNC_ERROR_STATUS": "Erro na DoK (status {status}).",
     "LANGUAGE": "Idioma"
   },
   "SCANNER": {
@@ -199,19 +212,12 @@
   },
   "FIREBASE": {
     "ABANDONED_DECK_FOUND": "Deck abandonado encontrado",
-    "ABANDONED_DECK_FOUND_NAMED": "Deck abandonado: {name}",
     "DECK_ALREADY_REGISTERED": "Deck já cadastrado",
-    "DECK_ALREADY_UP_TO_DATE": "{name} já está atualizado!",
     "DECK_FIND_ERROR": "Erro no deck! {status}",
     "DECK_REBUILT": "Deck reconstruído!",
     "DECK_REBUILD_ERROR": "Erro ao reconstruir o deck (status {status}).",
-    "DECK_OWNED_BY_ANOTHER_USER": "Deck {name} já tem dono!",
-    "DECK_REGISTERED_NAMED": "Deck {name} cadastrado!",
     "DECK_SAVED": "Deck salvo!",
-    "DECK_UPDATED_NAMED": "Deck {name} atualizado!",
-    "DECKS_SYNCED": "Decks sincronizados!",
-    "IMAGE_TOO_LARGE": "Imagem muito grande (maior que 1MB)",
-    "SYNC_ERROR": "Erro! Verifique a API e a internet."
+    "IMAGE_TOO_LARGE": "Imagem muito grande (maior que 1MB)"
   },
   "LANGUAGES": {
     "PT": "Português",
