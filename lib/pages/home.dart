@@ -16,18 +16,33 @@ class HomePage extends StatefulWidget {
 }
 
 class _HomePageState extends State<HomePage> {
+  static const int _pageSize = 20;
+  static const int _maxWindow = _pageSize * 3;
+  static const double _loadThreshold = 600;
+
   String orderBy = 'sas';
   String searchTerm = '';
   bool desc = true;
   final ScrollController _scrollController = ScrollController();
-  int limit = 20;
   bool isLoading = false;
-  bool hasMore = true;
+  bool loadingAbove = false;
+  bool hasMoreAbove = false;
+  bool hasMoreBelow = true;
   bool reloadAfterCurrentLoad = false;
   int queryVersion = 0;
-  List documents = [];
+  List<QueryDocumentSnapshot> documents = [];
+  DocumentSnapshot? firstDoc;
   DocumentSnapshot? lastDoc;
   late final SearchHelper searchHelper;
+  _SelectedTab _selectedTab = _SelectedTab.home;
+
+  void _onTapChange(int index) {
+    setState(() {
+      _selectedTab = _SelectedTab.values[index];
+    });
+
+    Navigator.pushNamed(context, '/${_SelectedTab.values[index].name}');
+  }
 
   @override
   void initState() {
@@ -39,7 +54,7 @@ class _HomePageState extends State<HomePage> {
       },
     );
     _scrollController.addListener(_scrollListener);
-    load(context);
+    loadBelow();
   }
 
   @override
@@ -51,20 +66,25 @@ class _HomePageState extends State<HomePage> {
   }
 
   void _scrollListener() {
-    if (_scrollController.position.pixels ==
-            _scrollController.position.maxScrollExtent &&
-        !isLoading &&
-        hasMore) {
-      load(context);
+    if (isLoading || !_scrollController.hasClients) return;
+    final position = _scrollController.position;
+    if (hasMoreBelow &&
+        position.maxScrollExtent - position.pixels <= _loadThreshold) {
+      loadBelow();
+    } else if (hasMoreAbove && position.pixels <= _loadThreshold) {
+      loadAbove();
     }
   }
 
   void _resetAndLoad() {
     setState(() {
       queryVersion++;
-      documents.clear();
+      documents = [];
+      firstDoc = null;
       lastDoc = null;
-      hasMore = true;
+      hasMoreAbove = false;
+      hasMoreBelow = true;
+      loadingAbove = false;
     });
 
     if (isLoading) {
@@ -72,102 +92,156 @@ class _HomePageState extends State<HomePage> {
       return;
     }
 
-    load(context);
+    loadBelow();
   }
 
-
-
-  Future<void> load(BuildContext context) async {
-    if (isLoading || !hasMore) return;
+  Future<void> loadBelow() async {
+    if (isLoading || !hasMoreBelow) return;
 
     setState(() {
       isLoading = true;
+      loadingAbove = false;
     });
 
     final int currentQueryVersion = queryVersion;
 
     try {
-      final String querySearchTerm = searchHelper.searchTerm.trim().toLowerCase();
+      final String querySearchTerm =
+          searchHelper.searchTerm.trim().toLowerCase();
       final bool isSearching = querySearchTerm.isNotEmpty;
       Query query = FirebaseFirestore.instance.collection('decks');
 
       query = query.orderBy(orderBy, descending: desc);
 
       if (!isSearching) {
-        if (documents.isEmpty) {
-          query = query.limit(limit);
-        } else {
-          query = query.startAfterDocument(lastDoc!).limit(limit);
-        }
+        if (lastDoc != null) query = query.startAfterDocument(lastDoc!);
+        query = query.limit(_pageSize);
       }
 
       QuerySnapshot snapshot = await query.get();
-      if (!mounted || !context.mounted || currentQueryVersion != queryVersion) {
-        return;
-      }
+      if (!mounted || currentQueryVersion != queryVersion) return;
 
       if (isSearching) {
-        final filteredDocs = snapshot.docs.where((doc) {
-          final data = doc.data() as Map<String, dynamic>;
-          final name = (data['name'] ?? '').toString().toLowerCase();
-          return name.contains(querySearchTerm);
-        }).toList();
+        final filteredDocs =
+            snapshot.docs.where((doc) {
+              final data = doc.data() as Map<String, dynamic>;
+              final name = (data['name'] ?? '').toString().toLowerCase();
+              return name.contains(querySearchTerm);
+            }).toList();
 
         setState(() {
           documents.addAll(filteredDocs);
-          hasMore = false;
+          hasMoreBelow = false;
         });
-      } else {
+        return;
+      }
+
+      final hadDocs = documents.isNotEmpty;
+      var dropped = 0;
+      setState(() {
         if (snapshot.docs.isNotEmpty) {
-          setState(() {
-            documents.addAll(snapshot.docs);
-            lastDoc = snapshot.docs.last;
-            hasMore = snapshot.docs.length == limit;
-          });
-        } else {
-          setState(() {
-            hasMore = false;
-          });
-          ScaffoldMessenger.of(
-            context,
-          ).showSnackBar(SnackBar(content: Text(translate('HOME.END_OF_LIST'))));
+          documents.addAll(snapshot.docs);
+          lastDoc = snapshot.docs.last;
         }
+        hasMoreBelow = snapshot.docs.length == _pageSize;
+        if (documents.length > _maxWindow) {
+          documents.removeRange(0, _pageSize);
+          dropped = _pageSize;
+          hasMoreAbove = true;
+        }
+        firstDoc = documents.isEmpty ? null : documents.first;
+      });
+
+      if (dropped > 0 && _scrollController.hasClients) {
+        _scrollController.jumpTo(
+          (_scrollController.offset - dropped * CardWidget.extent).clamp(
+            0.0,
+            double.infinity,
+          ),
+        );
+      }
+
+      if (!hasMoreBelow && hadDocs && mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(translate('HOME.END_OF_LIST'))));
       }
     } catch (e) {
       debugPrint('error loading data: $e');
-      if (!mounted || !context.mounted || currentQueryVersion != queryVersion) {
-        return;
-      }
+      if (!mounted || currentQueryVersion != queryVersion) return;
 
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(SnackBar(content: Text(translate('HOME.LOAD_ERROR'))));
     } finally {
-      if (mounted) {
-        setState(() {
-          isLoading = false;
-        });
+      _finishLoad();
+    }
+  }
 
-        if (reloadAfterCurrentLoad && context.mounted) {
-          reloadAfterCurrentLoad = false;
-          load(context);
+  Future<void> loadAbove() async {
+    if (isLoading || !hasMoreAbove || firstDoc == null) return;
+
+    setState(() {
+      isLoading = true;
+      loadingAbove = true;
+    });
+
+    final int currentQueryVersion = queryVersion;
+
+    try {
+      final snapshot =
+          await FirebaseFirestore.instance
+              .collection('decks')
+              .orderBy(orderBy, descending: desc)
+              .endBeforeDocument(firstDoc!)
+              .limitToLast(_pageSize)
+              .get();
+      if (!mounted || currentQueryVersion != queryVersion) return;
+
+      final added = snapshot.docs.length;
+      setState(() {
+        if (added > 0) documents.insertAll(0, snapshot.docs);
+        hasMoreAbove = added == _pageSize;
+        if (documents.length > _maxWindow) {
+          documents.removeRange(documents.length - _pageSize, documents.length);
+          hasMoreBelow = true;
         }
+        firstDoc = documents.isEmpty ? null : documents.first;
+        lastDoc = documents.isEmpty ? null : documents.last;
+      });
+
+      if (added > 0 && _scrollController.hasClients) {
+        _scrollController.jumpTo(
+          _scrollController.offset + added * CardWidget.extent,
+        );
       }
+    } catch (e) {
+      debugPrint('error loading data: $e');
+      if (!mounted || currentQueryVersion != queryVersion) return;
+
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(translate('HOME.LOAD_ERROR'))));
+    } finally {
+      _finishLoad();
+    }
+  }
+
+  void _finishLoad() {
+    if (!mounted) return;
+    setState(() {
+      isLoading = false;
+      loadingAbove = false;
+    });
+
+    if (reloadAfterCurrentLoad) {
+      reloadAfterCurrentLoad = false;
+      loadBelow();
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    _SelectedTab _selectedTab = _SelectedTab.home;
-
-    void _onTapChange(int index) {
-      setState(() {
-        _selectedTab = _SelectedTab.values[index];
-      });
-
-      Navigator.pushNamed(context, '/${_SelectedTab.values[index].name}');
-    }
-
     return Scaffold(
       appBar: AppBar(
         title: Text(translate('HOME.GLOBAL_DECKS')),
@@ -245,40 +319,63 @@ class _HomePageState extends State<HomePage> {
               ],
             ),
 
+            SizedBox(
+              height: 3,
+              child: loadingAbove ? const LinearProgressIndicator() : null,
+            ),
             Expanded(
               child:
                   documents.isEmpty && isLoading
                       ? Center(child: CircularProgressIndicator())
-                      : documents.isEmpty && !isLoading && !hasMore
+                      : documents.isEmpty && !isLoading && !hasMoreBelow
                       ? Center(child: Text(translate('HOME.NO_DECKS_FOUND')))
-                      : ListView.builder(
+                      : CustomScrollView(
                         controller: _scrollController,
-                        itemCount: documents.length + 1,
-                        itemBuilder: (context, index) {
-                          if (index == documents.length) {
-                            return isLoading
-                                ? Center(child: CircularProgressIndicator())
-                                : hasMore
-                                ? SizedBox.shrink()
-                                : Center(
-                                  child: Text(
-                                    translate('HOME.NO_MORE_DECKS'),
-                                    style: TextStyle(
-                                      color: const Color.fromARGB(
-                                        255,
-                                        160,
-                                        118,
-                                        233,
-                                      ),
-                                      fontSize: 16,
-                                    ),
-                                  ),
-                                );
-                          }
-
-                          return CardWidget(data: documents[index].data());
-                        },
+                        slivers: [
+                          SliverFixedExtentList(
+                            itemExtent: CardWidget.extent,
+                            delegate: SliverChildBuilderDelegate(
+                              (context, index) => CardWidget(
+                                data: documents[index].data() as Map,
+                              ),
+                              childCount: documents.length,
+                            ),
+                          ),
+                          SliverToBoxAdapter(
+                            child: Padding(
+                              padding: EdgeInsets.only(
+                                top: 8,
+                                bottom:
+                                    MediaQuery.of(context).padding.bottom + 8,
+                              ),
+                              child:
+                                  !hasMoreBelow && !isLoading
+                                      ? Center(
+                                        child: Text(
+                                          translate('HOME.NO_MORE_DECKS'),
+                                          style: TextStyle(
+                                            color: const Color.fromARGB(
+                                              255,
+                                              160,
+                                              118,
+                                              233,
+                                            ),
+                                            fontSize: 16,
+                                          ),
+                                        ),
+                                      )
+                                      : null,
+                            ),
+                          ),
+                        ],
                       ),
+            ),
+            SizedBox(
+              height: 3,
+              child:
+                  isLoading && !loadingAbove && documents.isNotEmpty
+                      ? const LinearProgressIndicator()
+                      : null,
             ),
           ],
         ),

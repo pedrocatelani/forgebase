@@ -1,9 +1,9 @@
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:forgebase/pages/about.dart';
 import 'package:forgebase/pages/admin_feedback_detail.dart';
 import 'package:forgebase/pages/admin_feedbacks.dart';
+import 'package:forgebase/pages/complete_profile.dart';
 import 'package:forgebase/pages/deck.dart';
 import 'package:forgebase/pages/edituser.dart';
 import 'package:forgebase/pages/feedback.dart';
@@ -16,9 +16,9 @@ import 'package:forgebase/pages/login.dart';
 import 'package:forgebase/pages/register.dart';
 
 class ForgeBaseApp extends StatelessWidget {
-  ForgeBaseApp({super.key});
+  ForgeBaseApp({super.key, this.initialRoute = "/login"});
 
-  final FirebaseAuth _auth = FirebaseAuth.instance;
+  final String initialRoute;
 
   final ThemeData geistoidTheme = ThemeData(
     brightness: Brightness.dark,
@@ -50,6 +50,7 @@ class ForgeBaseApp extends StatelessWidget {
         "/admin/feedback": (context) => AdminFeedbackDetailPage(),
         "/admin/feedbacks": (context) => AdminFeedbacksPage(),
         "/camera": (context) => QRScannerScreen(),
+        "/complete-profile": (context) => CompleteProfilePage(),
         "/deck": (context) => DeckPage(),
         "/edituser": (context) => EditUserPage(),
         "/feedback": (context) => FeedbackPage(),
@@ -61,7 +62,7 @@ class ForgeBaseApp extends StatelessWidget {
         "/settings": (context) => SettingsPage(),
       },
       debugShowCheckedModeBanner: false,
-      initialRoute: _auth.currentUser == null ? "/login" : "/user",
+      initialRoute: initialRoute,
     );
   }
 }

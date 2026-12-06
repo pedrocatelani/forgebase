@@ -23,6 +23,11 @@ class FirebaseColletion {
     await _db.collection('users').doc(email).set(data);
   }
 
+  Future<bool> userDocumentExists(String userEmail) async {
+    final doc = await _db.collection('users').doc(userEmail).get();
+    return doc.exists;
+  }
+
   Future<String> getApiKey(String userEmail) async {
     DocumentSnapshot doc = await _db.collection('users').doc(userEmail).get();
     return doc['api_key'];

@@ -50,6 +50,7 @@ dependencies:
   url_launcher:
   flutter_svg: ^2.0.9
   google_fonts: ^4.0.4
+  google_sign_in: ^7.2.0
 
 dev_dependencies:
   flutter_test:
@@ -126,8 +127,10 @@ flutter_native_splash:
   # of your splash screen to a solid color.  Use background_image to set the background of your
   # splash screen to a png image.  This is useful for gradients. The image will be stretch to the
   # size of the app. Only one parameter can be used, color and background_image cannot both be set.
-  color: "#292826"
-  background_image: "assets/ForgeBaseSplash.png"
+  color: "#2A1A4A"
+  image: assets/splash/forgebase_splash_wordmark.png
+  color_dark: "#2A1A4A"
+  image_dark: assets/splash/forgebase_splash_wordmark.png
 
   android_12:
       # The image parameter sets the splash screen icon image.  If this parameter is not specified,
@@ -139,13 +142,13 @@ flutter_native_splash:
       # 768 pixels in diameter.  To fit a 1152x1152 image within a circle with a 768 diameter, simply 
       # ensure that the most important design elements of your image are placed within a circular area
       # with a 768 diameter at the center of the 1152x1152 canvas.
-      image: assets/ForgeBaseSplash.png
+      image: assets/splash/forgebase_splash_wordmark.png
 
       # Splash screen background color.
-      color: "#292826"
+      color: "#2A1A4A"
 
       # App icon background color.
-      icon_background_color: "#292826"
+      icon_background_color: "#2A1A4A"
 
       # The branding property allows you to specify an image used as branding in the splash screen.
       # branding: assets/ForgeBase.png
@@ -153,6 +156,6 @@ flutter_native_splash:
       # The image_dark, color_dark, icon_background_color_dark, and branding_dark set values that
       # apply when the device is in dark mode. If they are not specified, the app will use the
       # parameters from above.  If there is no parameter above, the app will use the light mode values.
-      #image_dark: assets/android12splash-invert.png
-      #color_dark: "#042a49"
-      icon_background_color_dark: "#292826"
+      image_dark: assets/splash/forgebase_splash_wordmark.png
+      color_dark: "#2A1A4A"
+      icon_background_color_dark: "#2A1A4A"
