@@ -57,6 +57,7 @@
     "CLEAR_SEARCH": "Limpiar búsqueda",
     "END_OF_LIST": "¡Fin de la lista!",
     "GLOBAL_DECKS": "Mazos globales",
+    "GLOBAL_DECKS_SUBTITLE": "Todos los mazos registrados en ForgeBase",
     "LOAD_ERROR": "¡Error al cargar! ;-;",
     "NO_DECKS_FOUND": "No se encontraron mazos",
     "NO_MORE_DECKS": "¡Fin de los mazos!",
@@ -69,8 +70,11 @@
     "DECKS": "Mazos",
     "EDIT_PROFILE": "Editar perfil",
     "ERROR": "Error: {error}",
-    "LOADING_DECKS": "Cargando mazos...",
-    "MY_DECKS": "Mis mazos"
+    "MY_DECKS": "Mis mazos",
+    "SYNC_DECKS": "Sincronizar con DoK",
+    "EMPTY_TITLE": "Tu cofre todavía está vacío",
+    "EMPTY_TEXT": "Trae de una vez los mazos que marcaste como tuyos en Decks of KeyForge. Solo sincroniza con DoK.",
+    "EMPTY_SCAN": "O escanea el QR de un mazo"
   },
   "EDIT_USER": {
     "CHANGE_IMAGE": "Cambiar imagen",
@@ -82,8 +86,6 @@
     "SYNC_FETCHING": "Buscando mazos en DoK... ({count})",
     "SYNC_PROGRESS": "Actualizando mazos {done}/{total}",
     "SYNC_DONE_TITLE": "Sincronización completada",
-    "SYNC_ADDED": "{count} nuevo(s)",
-    "SYNC_CLAIMED": "{count} abandonado(s) reclamado(s)",
     "SYNC_UPDATED": "{count} actualizado(s)",
     "SYNC_UNCHANGED": "{count} sin cambios",
     "SYNC_OWNED_BY_OTHERS": "{count} con otro dueño",
@@ -93,7 +95,21 @@
     "SYNC_ERROR_RATE_LIMIT": "Límite de solicitudes de DoK alcanzado. Inténtalo de nuevo en 1 minuto.",
     "SYNC_ERROR_NETWORK": "No se pudo conectar con DoK. Revisa tu conexión a internet.",
     "SYNC_ERROR_STATUS": "Error en DoK (status {status}).",
-    "LANGUAGE": "Idioma"
+    "LANGUAGE": "Idioma",
+    "SYNC_PENDING_QUESTION": "{count} mazos encontrados en DoK que todavía no están en ForgeBase. ¿Quieres traerlos?",
+    "SYNC_PENDING_ABANDONED": "Incluye {count} mazo(s) abandonado(s) que se pueden reclamar.",
+    "SYNC_BRING_ALL": "Traer todos ({count})",
+    "SYNC_SELECT": "Seleccionar mazos",
+    "SYNC_NOT_NOW": "Ahora no",
+    "SYNC_SELECT_TITLE": "Traer de DoK",
+    "SYNC_SELECT_HINT": "Mazos marcados como tuyos en DoK que todavía no están en ForgeBase.",
+    "SYNC_SELECT_ALL": "Marcar todos",
+    "SYNC_SELECT_NONE": "Limpiar",
+    "SYNC_SELECTED_COUNT": "{count} de {total} seleccionados",
+    "SYNC_BRING_SELECTED": "Traer seleccionados ({count})",
+    "SYNC_ABANDONED_TAG": "Abandonado · será reclamado",
+    "SYNC_IMPORTING": "Trayendo mazos {done}/{total}",
+    "SYNC_IMPORTED": "{count} mazo(s) añadido(s)"
   },
   "SCANNER": {
     "ADD_DECK": "Añadir mazo",
@@ -188,7 +204,10 @@
       "EFFICIENCY": "Eficiencia",
       "DISRUPTION": "Disrupción"
     },
-    "UPGRADE": "Mejora"
+    "UPGRADE": "Mejora",
+    "OPEN_ON_DOK": "Abrir en Decks of KeyForge",
+    "OPEN_ON_DOK_HINT": "Mira las cartas y marca el mazo como tuyo en DoK para que entre en la sincronización.",
+    "OPEN_ON_DOK_ERROR": "No se pudo abrir Decks of KeyForge."
   },
   "MASTER_VAULT": {
     "ID_COPIED": "¡ID copiado!",
@@ -212,7 +231,9 @@
         "9": "9: Espere unos instantes.",
         "10": "10: ¡Listo! Volverá a su página."
       }
-    }
+    },
+    "DECK_NOT_ON_DOK": "DoK todavía no tiene este mazo. Revisa el ID o inténtalo de nuevo en unos minutos.",
+    "IMPORTING_ON_DOK": "Importando el mazo en DoK…"
   },
   "FIREBASE": {
     "ABANDONED_DECK_FOUND": "Mazo abandonado encontrado",

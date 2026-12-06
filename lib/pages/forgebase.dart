@@ -11,6 +11,7 @@ import 'package:forgebase/pages/home.dart';
 import 'package:forgebase/pages/idscanner.dart';
 import 'package:forgebase/pages/mastervault.dart';
 import 'package:forgebase/pages/settings.dart';
+import 'package:forgebase/pages/sync_select.dart';
 import 'package:forgebase/pages/user.dart';
 import 'package:forgebase/pages/login.dart';
 import 'package:forgebase/pages/register.dart';
@@ -60,6 +61,7 @@ class ForgeBaseApp extends StatelessWidget {
         "/register": (context) => RegisterPage(),
         "/user": (context) => UserPage(),
         "/settings": (context) => SettingsPage(),
+        "/sync-select": (context) => SyncSelectPage(),
       },
       debugShowCheckedModeBanner: false,
       initialRoute: initialRoute,

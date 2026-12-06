@@ -3,6 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:forgebase/utils/_firebase_collections.dart';
+import 'package:forgebase/utils/dok_api.dart';
 import 'package:forgebase/utils/translate.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
@@ -248,6 +249,11 @@ class _MasterVaultState extends State<MasterVault> {
               dokId,
               user!.email!,
               context,
+              onStage: (stage) {
+                if (stage == DeckFetchStage.importing && mounted) {
+                  _showSnackBar(translate('MASTER_VAULT.IMPORTING_ON_DOK'));
+                }
+              },
             );
 
             if (!mounted) {
