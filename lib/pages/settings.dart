@@ -7,6 +7,7 @@ import 'package:forgebase/utils/_auth_services.dart';
 import 'package:forgebase/utils/_firebase_collections.dart';
 import 'package:forgebase/utils/language.dart';
 import 'package:forgebase/utils/translate.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 enum _SelectedTab { home, user, settings }
 
@@ -26,6 +27,8 @@ class _SettingsPageState extends State<SettingsPage> {
   String selectedLanguage = defaultLanguageCode;
   bool _hasUserSelectedLanguage = false;
   bool _isSavingLanguage = false;
+  bool _isAdmin = false;
+  int _newFeedbacks = 0;
 
   @override
   void initState() {
@@ -38,6 +41,7 @@ class _SettingsPageState extends State<SettingsPage> {
           txtApiKey.text = value;
         });
       });
+      _loadAdmin();
       database.getUserLanguage(user!.email!).then((value) {
         if (!mounted) return;
         if (_hasUserSelectedLanguage) return;
@@ -47,6 +51,77 @@ class _SettingsPageState extends State<SettingsPage> {
         context.setLocale(localeFromLanguageCode(value));
       });
     }
+  }
+
+  Future<void> _loadAdmin() async {
+    try {
+      final admin = await database.isAdmin(user!.email!);
+      if (!mounted || !admin) return;
+      setState(() => _isAdmin = true);
+      await _loadNewFeedbacks();
+    } catch (_) {}
+  }
+
+  Future<void> _loadNewFeedbacks() async {
+    try {
+      final count = await database.countFeedbacks(status: 'new');
+      if (!mounted) return;
+      setState(() => _newFeedbacks = count);
+    } catch (_) {}
+  }
+
+  Future<void> _openAdminFeedbacks() async {
+    await Navigator.pushNamed(context, '/admin/feedbacks');
+    if (mounted) _loadNewFeedbacks();
+  }
+
+  Widget _filledButton({
+    required IconData icon,
+    required Color iconColor,
+    required String label,
+    required VoidCallback onPressed,
+    int badge = 0,
+  }) {
+    return ElevatedButton(
+      onPressed: onPressed,
+      style: ElevatedButton.styleFrom(
+        minimumSize: const Size(double.infinity, 60),
+        backgroundColor: const Color(0xFF39364B),
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        spacing: 10,
+        children: [
+          Icon(icon, color: iconColor, size: 22),
+          Flexible(
+            child: Text(
+              label,
+              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w500),
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+          if (badge > 0)
+            Container(
+              constraints: const BoxConstraints(minWidth: 24),
+              height: 24,
+              padding: const EdgeInsets.symmetric(horizontal: 7),
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: const Color(0xFFFFB800),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Text(
+                '$badge',
+                style: const TextStyle(
+                  color: Color(0xFF1C1B22),
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
   }
 
   Future<void> _changeLanguage(String code) async {
@@ -108,8 +183,19 @@ class _SettingsPageState extends State<SettingsPage> {
                 spacing: 16,
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Container(height: 80),
-                  Text('Settings', style: TextStyle(fontSize: 20)),
+                  const SizedBox(height: 80),
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Text(
+                      translate('SETTINGS.TITLE'),
+                      textAlign: TextAlign.center,
+                      style: GoogleFonts.cinzel(
+                        fontSize: 24,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 1,
+                      ),
+                    ),
+                  ),
                   InputDecorator(
                     decoration: InputDecoration(
                       label: Text(translate('EDIT_USER.LANGUAGE')),
@@ -149,6 +235,20 @@ class _SettingsPageState extends State<SettingsPage> {
                       ),
                     ),
                   ),
+                  _filledButton(
+                    icon: Icons.chat_bubble_outline,
+                    iconColor: const Color(0xFFFFB800),
+                    label: translate('SETTINGS.SEND_FEEDBACK'),
+                    onPressed: () => Navigator.pushNamed(context, '/feedback'),
+                  ),
+                  if (_isAdmin)
+                    _filledButton(
+                      icon: Icons.verified_user_outlined,
+                      iconColor: const Color(0xFFB692F6),
+                      label: translate('SETTINGS.RECEIVED_FEEDBACKS'),
+                      badge: _newFeedbacks,
+                      onPressed: _openAdminFeedbacks,
+                    ),
                   ElevatedButton(
                     onPressed:
                         () => Navigator.pushReplacementNamed(context, '/about'),
@@ -161,8 +261,11 @@ class _SettingsPageState extends State<SettingsPage> {
                       mainAxisAlignment: MainAxisAlignment.center,
                       spacing: 8,
                       children: [
-                        Icon(Icons.question_mark_rounded),
-                        Text('About Us', style: TextStyle(fontSize: 18)),
+                        Icon(Icons.help_outline),
+                        Text(
+                          translate('SETTINGS.ABOUT_US'),
+                          style: TextStyle(fontSize: 18),
+                        ),
                       ],
                     ),
                   ),

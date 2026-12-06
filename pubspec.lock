@@ -121,14 +121,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "3.0.6"
-  crystal_navigation_bar:
-    dependency: "direct main"
-    description:
-      name: crystal_navigation_bar
-      sha256: "6664acf326fe32075eee928d508f30bf98f82f2fd64082c69607b7fefd3101ab"
-      url: "https://pub.dev"
-    source: hosted
-    version: "1.0.4"
   csslib:
     dependency: transitive
     description:
