@@ -69,7 +69,7 @@ lib/
   pages/                     Uma tela por arquivo; forgebase.dart define o MaterialApp e as rotas
   components/                Widgets reutilizáveis
   utils/
-    dok_api.dart             Cliente da API DoK + parser de deck
+    dok_api.dart             Cliente da API DoK (inclui importação de deck) + parser de deck
     _firebase_collections.dart  Acesso ao Firestore (classe FirebaseColletion)
     _auth_services.dart      Login, cadastro, logout, exclusão e edição de usuário
     _get_info.dart           Leitura de um deck no Firestore
@@ -95,14 +95,15 @@ Não existe camada de modelo: decks e usuários circulam como `Map<dynamic, dyna
 | `/login` | `LoginPage` | Rota inicial quando não há usuário logado |
 | `/complete-profile` | `CompleteProfilePage` | Completar cadastro de quem entrou com Google sem `users/{email}` (nome, API Key, idioma, "Sair"). Rota inicial se há usuário logado sem documento (decidido em `main.dart`) |
 | `/register` | `RegisterPage` | Carrossel explica como obter a API Key da DoK |
-| `/user` | `UserPage` | Rota inicial quando há usuário logado. Perfil + "Meus decks" + botões de scanner e busca |
-| `/home` | `HomePage` | Decks globais, janela deslizante de 60 decks (3 páginas de 20), `CardWidget.extent` fixo |
+| `/user` | `UserPage` | Rota inicial quando há usuário logado. Perfil + "Meus decks" + botões de scanner, sincronizar com a DoK e busca. Sem decks, mostra o estado vazio (sincronizar ou escanear QR) |
+| `/home` | `HomePage` | Decks globais, sem `AppBar` (cabeçalho com título, subtítulo e busca sobre `CustomBackground`), janela deslizante de 60 decks (3 páginas de 20), `CardWidget.extent` fixo |
 | `/settings` | `SettingsPage` | Idioma, "Enviar feedback", "Feedbacks recebidos" (só admin, com selo de novos) e link para About |
 | `/about` | `AboutPage` | Localizada (pt-BR, en, es) |
 | `/edituser` | `EditUserPage` | Foto, sincronização com a DoK, troca de senha, logout, exclusão de conta, nome/API Key |
 | `/camera` | `QRScannerScreen` | Scanner de QR + entrada manual de ID |
 | `/mastervault` | `MasterVault` | Recebe o ID (String) como argumento e abre keyforgegame.com |
-| `/deck` | `DeckPage` | Recebe `{"id": vaulId}` e lê o deck do Firestore |
+| `/deck` | `DeckPage` | Recebe `{"id": vaulId}` e lê o deck do Firestore. No fim, botão "Abrir na DoK" |
+| `/sync-select` | `SyncSelectPage` | Seleção dos decks da DoK a trazer na sincronização (spec 08). Recebe a lista `pending` como argumento e devolve a lista escolhida via `pop`. Sem navbar |
 | `/feedback` | `FeedbackPage` | Envio de feedback (spec 06). Sem navbar |
 | `/admin/feedbacks` | `AdminFeedbacksPage` | Lista paginada com filtros Todos/Novos/Lidos. Só admin: quem não é volta para `/settings`. Sem navbar |
 | `/admin/feedback` | `AdminFeedbackDetailPage` | Recebe `{"id": docId}`. Só admin. Sem navbar |
@@ -114,6 +115,7 @@ A navbar (`ForgebaseCrystalNavigationBar`) tem 3 abas, nesta ordem: `home`, `use
 | Componente | Uso |
 |---|---|
 | `CustomBackground` | Gradiente roxo → `#1C1B22` atrás das telas |
+| `SortBar` | Linha de ordenação (rótulo, dropdown `sas/name/aerc/synergy` e botão de direção), usada em `/home` e `/user` |
 | `CardWidget` | Card-resumo de deck (casas, expansão, selo do SAS, "Top x%" e 6 traits), com altura fixa (`CardWidget.extent`, 272 px com margens). Ao tocar, abre `/deck` |
 | `CardBonus` e `BonusIcon` (`stat_icon.dart`) | Bônus de carta (Æmber, captura, dano, compra, descarte) e seu ícone SVG chapado (16 px) |
 | `showCardImage` (`card_image_dialog.dart`) | Diálogo com a imagem da carta (zoom 1x a 4x), aberto ao tocar no nome da carta na página do deck |
@@ -122,6 +124,7 @@ A navbar (`ForgebaseCrystalNavigationBar`) tem 3 abas, nesta ordem: `home`, `use
 | `ForgebaseCrystalNavigationBar` | Navbar flutuante própria (spec 06): pílula no item ativo, `BackdropFilter`, ícones `home_outlined`, `person_outline` e `settings_outlined`. Mesma API (`currentIndex`, `onTap`) |
 | `CategoryBadge` (`admin_feedbacks.dart`) | Selo colorido da categoria do feedback |
 | `ForgebaseActionIconButton` | Botão de ícone roxo (`#8A109F`) |
+| `runDoKSync` (`dok_sync.dart`) | Fluxo único de sincronização com a DoK (progresso, erros, resumo, seleção e importação). Usado por `/user` e `/edituser` |
 | `ButtonNoOutline` | Botão transparente de largura total |
 | `PasswordField` | Campo de senha com botão para mostrar/ocultar |
 | `SearchHelper` (`search_dialog.dart`) | Diálogo de busca por nome com debounce de 500 ms |
@@ -203,7 +206,10 @@ Campos ausentes na resposta viram `0`. A falta de `housesAndCards` lança `Forma
 - Autenticação: header `Api-Key: <chave do usuário>`
 - Endpoints usados:
   - `GET v3/decks/{deckId}`: um deck. O retorno fica em `body.deck`.
+  - `POST https://decksofkeyforge.com/api/decks/{id}/import`: pede à DoK que importe um deck do Master Vault. **Não é da `public-api`**: é o endpoint do botão "Import Deck" do site, sem API Key nem login. HTTP 200 com corpo `true` em ~1 s; HTTP 417 se o ID não existe no Master Vault. Pode mudar sem aviso.
   - `GET v1/my-decks?page=N`: decks da conta do usuário. Devolve só os decks **owned**, 100 por página; o app pagina a partir de 0 até receber uma página com menos de 100 decks (timeout de 30 s por requisição). Cada item vem em `item.deck`.
+- Deck desconhecido da DoK: `GET v3/decks/{id}` devolve HTTP 200 com `{"deck":{}}` (igual a um ID inexistente). `getStatistics` trata como status 404; com `importIfMissing: true` (`saveDeck`, `rebuildDeck`) chama o import e refaz o `GET` até 2 vezes, com 2 s de intervalo.
+- A `public-api` só tem leituras: **não dá para marcar decks como owned** (exige login no site). Deck cadastrado pelo app que não esteja owned na DoK não aparece no `my-decks`; a página do deck tem o link "Abrir na DoK" para isso.
 - **Validação da API Key**: o app faz um `GET v3/decks/c340a4e0-eec2-4b80-b333-178b65b6f596` (deck fixo) e considera a chave válida se receber HTTP 200. Isso acontece no cadastro e na troca de chave.
 - O corpo da resposta é decodificado como UTF-8 (`response.bodyBytes`). Em modo debug, o corpo inteiro vai para o log.
 - **Limites**: **25 requisições por minuto por API Key** (o contador zera a cada minuto); acima disso, HTTP 429. Chave inexistente: HTTP 401. Trate ambos de forma amigável e evite laços de requisição desnecessários.
@@ -214,8 +220,8 @@ Campos ausentes na resposta viram `0`. A falta de `housesAndCards` lança `Forma
 
 1. **Cadastro**: nome, e-mail, senha, confirmação, API Key DoK e idioma. A API Key é validada → cria o usuário no Auth → `users/{email}` → `/home`.
 2. **Login**: Auth → lê `language` → `setLocale` → `/home`. "Esqueci a senha" usa `sendPasswordResetEmail`. **Login com Google** (`google_sign_in` 7.x, `signInWithGoogle`): se `users/{email}` existe, aplica o idioma e vai a `/home`; senão vai a `/complete-profile` (`completeProfile` valida a API Key como no cadastro e cria o documento). Contas só Google reautenticam com Google ao excluir a conta e não têm troca de senha. Exige SHA-1/SHA-256 no Firebase e `google-services.json` com `oauth_client`.
-3. **Adicionar deck por QR/ID**: `/camera` lê o QR (últimos 17 caracteres sem hífen) ou recebe o ID digitado → `/mastervault` com o ID → o usuário copia o ID, busca o deck na WebView do Master Vault e toca em salvar → o app pega os **últimos 36 caracteres da URL atual** como UUID → `saveDeck` → DoK `v3/decks` → Firestore → `/user`.
-4. **Sincronizar com a DoK** (`/edituser`): `syncDoK` chama `importDoKDecks` (qualquer falha vira `status` 0 ou o HTTP da DoK) e, para cada deck (blocos de 10 em paralelo), lê `decks/{vaulId}` com `doc.get`: insere se não existe, reivindica se abandonado, ignora se tiver outro dono, ou regrava se `_needsUpdate` (campos de SAS/estatísticas mudaram, falta `owner_name` ou alguma carta não tem `rarity`). Devolve um `DeckSyncResult` (added, claimed, updated, unchanged, failed, ownedByOthers); a UI mostra progresso no botão e um resumo no final, ou SnackBar de erro por status (401, 429, 0, outro).
+3. **Adicionar deck por QR/ID**: `/camera` lê o QR (últimos 17 caracteres sem hífen) ou recebe o ID digitado → `/mastervault` com o ID → o usuário copia o ID, busca o deck na WebView do Master Vault e toca em salvar → o app pega os **últimos 36 caracteres da URL atual** como UUID → `saveDeck` → DoK `v3/decks` (se a DoK não conhece o deck, ele é importado pelo `POST /api/decks/{id}/import` e o `GET` é refeito; ID inexistente mostra `DECK_NOT_ON_DOK`) → Firestore → `/user`.
+4. **Sincronizar com a DoK** (botão em `/user`, estado vazio de `/user` e botão em `/edituser`, via `runDoKSync`): em duas etapas. 1) `syncDoK` chama `importDoKDecks` (qualquer falha vira `status` 0 ou o HTTP da DoK) e, para cada deck (blocos de 10 em paralelo), lê `decks/{vaulId}`: atualiza se for do usuário e `_needsUpdate` (campos de SAS/estatísticas mudaram, falta `owner_name` ou alguma carta não tem `rarity`), ignora se tiver outro dono, e **não grava** decks inexistentes ou abandonados: vão para `pending` (com `abandoned: true` quando for o caso). Devolve um `DeckSyncResult` (updated, unchanged, failed, ownedByOthers, pending). 2) O diálogo de resumo pergunta se o usuário quer trazer os pendentes (**Trazer todos**, **Selecionar decks** em `/sync-select` ou **Agora não**); `importSelectedDecks` relê cada deck, reaplica as regras de posse e grava (`DeckImportResult`: added, claimed, failed, ownedByOthers). Erros por status (401, 429, 0, outro) viram SnackBar.
 5. **Decks globais** (`/home`): `orderBy` em `sas | name | aerc | synergy`, crescente ou decrescente. Janela deslizante de no máximo 60 decks: `startAfterDocument(lastDoc).limit(20)` para baixo e `endBeforeDocument(firstDoc).limitToLast(20)` para cima, a ~600 px da borda, com `jumpTo` compensando os 20 itens removidos/inseridos (card de altura fixa). **Com busca ativa, carrega a coleção inteira** e filtra pelo nome no cliente.
 6. **Meus decks** (`/user`): stream em `decks where user_email == email`, com ordenação e busca feitas no cliente.
 7. **Idioma** (`/settings`): grava em `users.language` e aplica com `setLocale`. Se der erro, volta ao idioma anterior.
@@ -275,6 +281,7 @@ Registrados para que nenhuma implementação piore estes pontos sem perceber. Co
 | 13 | Nomes com erro de digitação mantidos por compatibilidade: `FirebaseColletion`, `vaulId` | utils |
 | 14 | Sem camada de modelo tipado, decks circulam como `Map` | geral |
 | 15 | Decks antigos não têm os campos novos das cartas nem `owner_name` (o nome é preenchido por `syncOwnerName`). A sincronização com a DoK também regrava esses decks (via `_needsUpdate`). O botão **Reconstruir** (só o dono) regrava o deck inteiro a partir da DoK e é a forma de atualizá-los | `deck.dart`, `rebuildDeck` |
+| 16 | Dependência de endpoint interno da DoK para importar decks: `POST /api/decks/{id}/import` não faz parte da `public-api`, não tem contrato e pode mudar sem aviso. Se falhar, o cadastro de deck novo mostra `DECK_NOT_ON_DOK` | `dok_api.dart` (`importDeck`) |
 
 ---
 

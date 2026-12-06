@@ -191,7 +191,11 @@ class FirebaseColletion {
   ) async {
     try {
       final apiKey = await getApiKey(userEmail);
-      final result = await dokApi.getStatistics(deckId, apiKey);
+      final result = await dokApi.getStatistics(
+        deckId,
+        apiKey,
+        importIfMissing: true,
+      );
       if (result['status'] == 200) {
         await insertDeck(
           userEmail,
@@ -245,23 +249,35 @@ class FirebaseColletion {
   Future<bool> saveDeck(
     String dokiD,
     String userEmail,
-    BuildContext context,
-  ) async {
+    BuildContext context, {
+    void Function(DeckFetchStage stage)? onStage,
+  }) async {
     final apiKey = await getApiKey(userEmail);
 
     final checkDeckRegistered =
         await _db.collection('decks').where('vaulId', isEqualTo: dokiD).get();
     // ignore: unnecessary_null_comparison
     if (checkDeckRegistered.docs.isEmpty) {
-      final result = await dokApi.getStatistics(dokiD, apiKey);
+      final result = await dokApi.getStatistics(
+        dokiD,
+        apiKey,
+        importIfMissing: true,
+        onStage: onStage,
+      );
+      if (!context.mounted) return false;
       if (result['status'] == 200) {
+        onStage?.call(DeckFetchStage.saving);
         await insertDeck(
           userEmail,
           dokiD,
           Map<String, dynamic>.from(result['deck']),
         );
+        if (!context.mounted) return true;
         _showSnackBar(context, translate('FIREBASE.DECK_SAVED'));
         return true;
+      } else if (result['status'] == 404) {
+        _showSnackBar(context, translate('MASTER_VAULT.DECK_NOT_ON_DOK'));
+        return false;
       } else {
         _showSnackBar(
           context,
@@ -279,9 +295,11 @@ class FirebaseColletion {
             'user_email': userEmail,
             'owner_name': FirebaseAuth.instance.currentUser?.displayName ?? '',
           });
+          if (!context.mounted) return true;
           _showSnackBar(context, translate('FIREBASE.ABANDONED_DECK_FOUND'));
           return true;
         } else {
+          if (!context.mounted) return false;
           _showSnackBar(context, translate('FIREBASE.DECK_ALREADY_REGISTERED'));
           return false;
         }
@@ -360,14 +378,12 @@ class FirebaseColletion {
         final data = Map<String, dynamic>.from(deck);
 
         if (!snapshot.exists) {
-          await insertDeck(userEmail, id, data);
-          result.added++;
+          result.pending.add(deck);
         } else {
           final onDb = snapshot.data() ?? {};
           final owner = onDb['user_email'];
           if (owner == '') {
-            await insertDeck(userEmail, id, data);
-            result.claimed++;
+            result.pending.add({...deck, 'abandoned': true});
           } else if (owner != userEmail) {
             result.ownedByOthers.add(deck['name'].toString());
           } else if (_needsUpdate(onDb, deck)) {
@@ -391,17 +407,70 @@ class FirebaseColletion {
 
     return result;
   }
+
+  Future<DeckImportResult> importSelectedDecks(
+    String userEmail,
+    List<Map> decks, {
+    void Function(int done, int total)? onProgress,
+  }) async {
+    final result = DeckImportResult();
+    final total = decks.length;
+    var done = 0;
+
+    Future<void> process(Map deck) async {
+      try {
+        final id = deck['vaulId'] as String;
+        final data = Map<String, dynamic>.from(deck)..remove('abandoned');
+        final snapshot = await _db.collection('decks').doc(id).get();
+
+        if (!snapshot.exists) {
+          await insertDeck(userEmail, id, data);
+          result.added++;
+        } else {
+          final owner = snapshot.data()?['user_email'];
+          if (owner == '') {
+            await insertDeck(userEmail, id, data);
+            result.claimed++;
+          } else if (owner != userEmail) {
+            result.ownedByOthers++;
+          } else {
+            result.unchanged++;
+          }
+        }
+      } catch (_) {
+        result.failed++;
+      }
+      done++;
+      onProgress?.call(done, total);
+    }
+
+    onProgress?.call(0, total);
+    for (var i = 0; i < total; i += 10) {
+      await Future.wait(decks.skip(i).take(10).map(process));
+    }
+
+    return result;
+  }
 }
 
 class DeckSyncResult {
   int status = 200;
-  int added = 0;
-  int claimed = 0;
   int updated = 0;
   int unchanged = 0;
   int failed = 0;
   final List<String> ownedByOthers = [];
+  final List<Map> pending = [];
 
   int get total =>
-      added + claimed + updated + unchanged + failed + ownedByOthers.length;
+      updated + unchanged + failed + ownedByOthers.length + pending.length;
+}
+
+class DeckImportResult {
+  int added = 0;
+  int claimed = 0;
+  int unchanged = 0;
+  int failed = 0;
+  int ownedByOthers = 0;
+
+  int get imported => added + claimed;
 }

@@ -1,10 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:forgebase/components/background.dart';
 import 'package:forgebase/components/card.dart';
 import 'package:forgebase/components/crystal_nav_bar.dart';
 import 'package:forgebase/utils/translate.dart';
 import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:forgebase/components/search_dialog.dart';
+import 'package:forgebase/components/sort_bar.dart';
+import 'package:forgebase/utils/deck_format.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 enum _SelectedTab { home, user, settings }
 
@@ -243,142 +247,179 @@ class _HomePageState extends State<HomePage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: Text(translate('HOME.GLOBAL_DECKS')),
-        actions: [
-          IconButton(
-            tooltip: translate('HOME.SEARCH_DECKS'),
-            icon: Icon(Icons.search),
-            onPressed: () => searchHelper.openSearch(context),
-          ),
-        ],
-      ),
-      body: Container(
-        margin: EdgeInsets.all(8),
-        child: Column(
-          children: [
-            Wrap(
-              alignment: WrapAlignment.center,
-              crossAxisAlignment: WrapCrossAlignment.center,
+      body: Stack(
+        children: [
+          const CustomBackground(),
+          SafeArea(
+            bottom: false,
+            child: Column(
               children: [
-                Text(
-                  translate('HOME.SELECT_SORTING_METHOD'),
-                  style: TextStyle(fontSize: 16),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 20, 16, 0),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              translate('HOME.GLOBAL_DECKS'),
+                              style: GoogleFonts.cinzel(
+                                fontSize: 22,
+                                fontWeight: FontWeight.bold,
+                                color: DeckColors.textTitle,
+                              ),
+                            ),
+                            Text(
+                              translate('HOME.GLOBAL_DECKS_SUBTITLE'),
+                              style: const TextStyle(
+                                fontSize: 13,
+                                color: DeckColors.textMuted,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Container(
+                        width: 44,
+                        height: 44,
+                        decoration: const BoxDecoration(
+                          color: Color(0xFF39364B),
+                          shape: BoxShape.circle,
+                        ),
+                        child: IconButton(
+                          tooltip: translate('HOME.SEARCH_DECKS'),
+                          icon: const Icon(Icons.search),
+                          onPressed: () => searchHelper.openSearch(context),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-                DropdownButton(
-                  value: orderBy,
-                  items: [
-                    DropdownMenuItem(value: 'sas', child: Text('SAS')),
-                    DropdownMenuItem(
-                      value: 'name',
-                      child: Text(translate('DECK.NAME')),
-                    ),
-                    DropdownMenuItem(value: 'aerc', child: Text('AERC')),
-                    DropdownMenuItem(
-                      value: 'synergy',
-                      child: Text(translate('DECK.SYNERGY')),
-                    ),
-                  ],
-                  onChanged: (newOrder) {
-                    setState(() {
-                      orderBy = newOrder!;
-                    });
-                    _resetAndLoad();
-                  },
+                const SizedBox(height: 14),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: SortBar(
+                    orderBy: orderBy,
+                    desc: desc,
+                    onOrderChanged: (v) {
+                      setState(() => orderBy = v);
+                      _resetAndLoad();
+                    },
+                    onDescChanged: (v) {
+                      setState(() => desc = v);
+                      _resetAndLoad();
+                    },
+                  ),
                 ),
-
-                DropdownButton(
-                  value: desc,
-                  items: [
-                    DropdownMenuItem(
-                      value: true,
-                      child: Icon(Icons.arrow_downward_rounded),
-                    ),
-                    DropdownMenuItem(
-                      value: false,
-                      child: Icon(Icons.arrow_upward_rounded),
-                    ),
-                  ],
-                  onChanged: (newDesc) {
-                    setState(() {
-                      desc = newDesc as bool;
-                    });
-                    _resetAndLoad();
-                  },
-                ),
-
                 if (searchHelper.searchTerm.isNotEmpty)
                   Padding(
-                    padding: const EdgeInsets.only(left: 8),
-                    child: Chip(
-                      label: Text(searchHelper.searchTerm),
-                      deleteIcon: Icon(Icons.close),
-                      onDeleted: searchHelper.clearSearch,
+                    padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: Container(
+                        padding: const EdgeInsets.fromLTRB(12, 0, 4, 0),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF39364B),
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(
+                              Icons.search,
+                              size: 14,
+                              color: Color(0xFFB692F6),
+                            ),
+                            const SizedBox(width: 6),
+                            Flexible(
+                              child: Text(
+                                searchHelper.searchTerm,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                            IconButton(
+                              tooltip: translate('HOME.CLEAR_SEARCH'),
+                              visualDensity: VisualDensity.compact,
+                              icon: const Icon(Icons.close, size: 16),
+                              onPressed: searchHelper.clearSearch,
+                            ),
+                          ],
+                        ),
+                      ),
                     ),
                   ),
+
+                SizedBox(
+                  height: 3,
+                  child: loadingAbove ? const LinearProgressIndicator() : null,
+                ),
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    child:
+                        documents.isEmpty && isLoading
+                            ? Center(child: CircularProgressIndicator())
+                            : documents.isEmpty && !isLoading && !hasMoreBelow
+                            ? Center(
+                              child: Text(translate('HOME.NO_DECKS_FOUND')),
+                            )
+                            : CustomScrollView(
+                              controller: _scrollController,
+                              slivers: [
+                                SliverFixedExtentList(
+                                  itemExtent: CardWidget.extent,
+                                  delegate: SliverChildBuilderDelegate(
+                                    (context, index) => CardWidget(
+                                      data: documents[index].data() as Map,
+                                    ),
+                                    childCount: documents.length,
+                                  ),
+                                ),
+                                SliverToBoxAdapter(
+                                  child: Padding(
+                                    padding: EdgeInsets.only(
+                                      top: 8,
+                                      bottom:
+                                          MediaQuery.of(
+                                            context,
+                                          ).padding.bottom +
+                                          8,
+                                    ),
+                                    child:
+                                        !hasMoreBelow && !isLoading
+                                            ? Center(
+                                              child: Text(
+                                                translate('HOME.NO_MORE_DECKS'),
+                                                style: TextStyle(
+                                                  color: const Color.fromARGB(
+                                                    255,
+                                                    160,
+                                                    118,
+                                                    233,
+                                                  ),
+                                                  fontSize: 16,
+                                                ),
+                                              ),
+                                            )
+                                            : null,
+                                  ),
+                                ),
+                              ],
+                            ),
+                  ),
+                ),
+                SizedBox(
+                  height: 3,
+                  child:
+                      isLoading && !loadingAbove && documents.isNotEmpty
+                          ? const LinearProgressIndicator()
+                          : null,
+                ),
               ],
             ),
-
-            SizedBox(
-              height: 3,
-              child: loadingAbove ? const LinearProgressIndicator() : null,
-            ),
-            Expanded(
-              child:
-                  documents.isEmpty && isLoading
-                      ? Center(child: CircularProgressIndicator())
-                      : documents.isEmpty && !isLoading && !hasMoreBelow
-                      ? Center(child: Text(translate('HOME.NO_DECKS_FOUND')))
-                      : CustomScrollView(
-                        controller: _scrollController,
-                        slivers: [
-                          SliverFixedExtentList(
-                            itemExtent: CardWidget.extent,
-                            delegate: SliverChildBuilderDelegate(
-                              (context, index) => CardWidget(
-                                data: documents[index].data() as Map,
-                              ),
-                              childCount: documents.length,
-                            ),
-                          ),
-                          SliverToBoxAdapter(
-                            child: Padding(
-                              padding: EdgeInsets.only(
-                                top: 8,
-                                bottom:
-                                    MediaQuery.of(context).padding.bottom + 8,
-                              ),
-                              child:
-                                  !hasMoreBelow && !isLoading
-                                      ? Center(
-                                        child: Text(
-                                          translate('HOME.NO_MORE_DECKS'),
-                                          style: TextStyle(
-                                            color: const Color.fromARGB(
-                                              255,
-                                              160,
-                                              118,
-                                              233,
-                                            ),
-                                            fontSize: 16,
-                                          ),
-                                        ),
-                                      )
-                                      : null,
-                            ),
-                          ),
-                        ],
-                      ),
-            ),
-            SizedBox(
-              height: 3,
-              child:
-                  isLoading && !loadingAbove && documents.isNotEmpty
-                      ? const LinearProgressIndicator()
-                      : null,
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
       extendBody: true,
       bottomNavigationBar: ForgebaseCrystalNavigationBar(
