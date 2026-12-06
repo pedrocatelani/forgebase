@@ -54,7 +54,7 @@ Começou em 14/04/2025 como projeto de faculdade (Fatec São José do Rio Preto)
 - **Plataformas-alvo**: hoje só **Android**. Há plano de uma versão **Windows**: evite APIs ou plugins exclusivos de mobile quando houver alternativa multiplataforma, e isole o que for exclusivo (scanner, câmera, WebView).
 - **HTTP**: pacote `http` para chamar a DoK.
 - **i18n**: `easy_localization`, com `pt-BR` (padrão e fallback), `en` e `es`.
-- **UI**: `crystal_navigation_bar`, `carousel_slider`, `iconly`, `flutter_svg` (ícones de estatística em SVG), `google_fonts` (Cinzel nos títulos).
+- **UI**: `carousel_slider`, `iconly`, `flutter_svg` (ícones de estatística em SVG), `google_fonts` (Cinzel nos títulos).
 - **Dispositivo**: `mobile_scanner` 7.x (QR; a dependência `camera` foi removida, nada a importava), `image_picker` (foto de perfil), `webview_flutter` (Master Vault), `url_launcher`.
 - Android: `applicationId = com.example.forgebase`, `minSdk = 23`. Kotlin 2.1.0, AGP 8.9.1 e Gradle 8.11.1 (exigidos pelo `mobile_scanner` 7.x). O ML Kit usa a variante *unbundled* (`dev.steenbakker.mobile_scanner.useUnbundled=true` em `android/gradle.properties`), porque a variante embutida traz `libbarhopper_v3.so` com alinhamento de 4 KB; o modelo é baixado pelo Google Play Services. Todas as `.so` do APK de release arm64 precisam ter LOAD alinhado a 16 KB (Android 15+).
 
@@ -75,6 +75,7 @@ lib/
     _get_info.dart           Leitura de um deck no Firestore
     language.dart            Normalização de códigos de idioma <-> Locale
     translate.dart           Wrapper translate(key): deixa a chave em maiúsculas e chama .tr()
+    feedback_category.dart   Enum FeedbackCategory (valor, tradução, ícone e cor) e formatação de data do feedback
     deck_format.dart         Formatação de deck: asset de casa, expansão, números por idioma, faixa do SAS
 assets/
   translations/{pt-BR,en,es}.json
@@ -95,12 +96,15 @@ Não existe camada de modelo: decks e usuários circulam como `Map<dynamic, dyna
 | `/register` | `RegisterPage` | Carrossel explica como obter a API Key da DoK |
 | `/user` | `UserPage` | Rota inicial quando há usuário logado. Perfil + "Meus decks" + botões de scanner e busca |
 | `/home` | `HomePage` | Decks globais, paginados (20 por vez) |
-| `/settings` | `SettingsPage` | Idioma + link para About |
+| `/settings` | `SettingsPage` | Idioma, "Enviar feedback", "Feedbacks recebidos" (só admin, com selo de novos) e link para About |
 | `/about` | `AboutPage` | Localizada (pt-BR, en, es) |
 | `/edituser` | `EditUserPage` | Foto, sincronização com a DoK, troca de senha, logout, exclusão de conta, nome/API Key |
 | `/camera` | `QRScannerScreen` | Scanner de QR + entrada manual de ID |
 | `/mastervault` | `MasterVault` | Recebe o ID (String) como argumento e abre keyforgegame.com |
 | `/deck` | `DeckPage` | Recebe `{"id": vaulId}` e lê o deck do Firestore |
+| `/feedback` | `FeedbackPage` | Envio de feedback (spec 06). Sem navbar |
+| `/admin/feedbacks` | `AdminFeedbacksPage` | Lista paginada com filtros Todos/Novos/Lidos. Só admin: quem não é volta para `/settings`. Sem navbar |
+| `/admin/feedback` | `AdminFeedbackDetailPage` | Recebe `{"id": docId}`. Só admin. Sem navbar |
 
 A navbar (`ForgebaseCrystalNavigationBar`) tem 3 abas, nesta ordem: `home`, `user`, `settings`. Cada tela declara o próprio `enum _SelectedTab { home, user, settings }` e navega para `'/${tab.name}'`. **O nome do valor do enum precisa ser igual ao nome da rota.**
 
@@ -114,7 +118,8 @@ A navbar (`ForgebaseCrystalNavigationBar`) tem 3 abas, nesta ordem: `home`, `use
 | `showCardImage` (`card_image_dialog.dart`) | Diálogo com a imagem da carta (zoom 1x a 4x), aberto ao tocar no nome da carta na página do deck |
 | `StatIcon` (`stat_icon.dart`) | Ícone SVG de uma estatística (`StatTrait`); medalhão a partir de 24 px, chapado abaixo. Também define `StatCategory` (cor e rótulo) |
 | `HouseAvatar` | Ícone redondo de casa, com fallback de inicial quando falta o PNG |
-| `ForgebaseCrystalNavigationBar` | Navbar flutuante |
+| `ForgebaseCrystalNavigationBar` | Navbar flutuante própria (spec 06): pílula no item ativo, `BackdropFilter`, ícones `home_outlined`, `person_outline` e `settings_outlined`. Mesma API (`currentIndex`, `onTap`) |
+| `CategoryBadge` (`admin_feedbacks.dart`) | Selo colorido da categoria do feedback |
 | `ForgebaseActionIconButton` | Botão de ícone roxo (`#8A109F`) |
 | `ButtonNoOutline` | Botão transparente de largura total |
 | `PasswordField` | Campo de senha com botão para mostrar/ocultar |
@@ -132,8 +137,23 @@ A navbar (`ForgebaseCrystalNavigationBar`) tem 3 abas, nesta ordem: `home`, `use
 | `api_key` | string | API Key da DoK, **em texto puro** |
 | `user_image` | string | Foto de perfil em base64 (< 1 MiB). Fica `''` quando não há foto |
 | `language` | string | `pt-BR` \| `en` \| `es` (sempre normalizado) |
+| `is_admin` | bool (opcional) | `true` para a equipe. Gravado **só pelo console do Firebase**; o app e as regras nunca deixam o usuário criar ou alterar. Sem o campo, não é admin |
 
 O nome de exibição fica no `displayName` do Firebase Auth, e não no documento.
+
+### `feedbacks/{id automático}`
+
+| Campo | Tipo | Descrição |
+|---|---|---|
+| `user_email` | string | E-mail do autor (igual ao do token) |
+| `user_name` | string | `displayName` no envio (até 100 caracteres; `''` se não houver) |
+| `category` | string | `SUGGESTION` \| `IMPROVEMENT` \| `CRITICISM` \| `BUG` \| `OTHER` |
+| `message` | string | De 10 a 1000 caracteres |
+| `language` | string | Idioma do app no envio |
+| `status` | string | `new` \| `read` |
+| `created_at` | timestamp | `serverTimestamp()` |
+
+Os feedbacks permanecem quando o usuário exclui a conta. Ver [06-feedback-para-a-equipe.md](06-feedback-para-a-equipe.md).
 
 ### `decks/{vaulId}`
 
@@ -166,14 +186,15 @@ Campos ausentes na resposta viram `0`. A falta de `housesAndCards` lança `Forma
 
 | Caminho | Regra atual |
 |---|---|
-| `users/{userEmail}` | Leitura e exclusão só pelo dono (`request.auth.token.email == userEmail`). Criação e atualização só pelo dono, com os campos restritos a `user`, `api_key`, `user_image` e `language`; `user` precisa ser o e-mail do dono e não pode mudar |
+| `users/{userEmail}` | Leitura pelo dono (`request.auth.token.email == userEmail`) ou por admin (`is_admin`, para mostrar a foto do autor de um feedback; o documento inteiro, inclusive `api_key`, fica legível para admins). Exclusão só pelo dono. Criação e atualização só pelo dono, com os campos restritos a `user`, `api_key`, `user_image`, `language` e `is_admin`; `user` precisa ser o e-mail do dono e não pode mudar, e `is_admin` não pode ser criado nem alterado pelo app |
 | `decks/{deckId}` | Leitura para qualquer usuário autenticado (ranking global). Criação só com `user_email` igual ao e-mail do usuário e `vaulId` igual ao ID do documento. Atualização com `vaulId` inalterado e: o dono mantém ou abandona o deck (`user_email` vira `''`), ou qualquer usuário reivindica um deck abandonado (`user_email == ''`) para si. Exclusão negada |
+| `feedbacks/{id}` | Criação por qualquer usuário autenticado, com campos exatos, `user_email` igual ao do token, categoria, idioma e `status: 'new'` válidos, mensagem de 10 a 1000 caracteres e `created_at == request.time`. Leitura só para admin (`isAdmin()`, via `get` em `users/{email}.is_admin`). Atualização só de `status` (`new` \| `read`), só admin. Exclusão negada |
 | Qualquer outro caminho | Negado |
 
 - O ID do documento do usuário precisa ser **exatamente** o e-mail do token (o Firebase Auth guarda o e-mail em minúsculas). Por isso o app normaliza o e-mail com `trim().toLowerCase()` no cadastro e no login.
-- Não há índices compostos: as queries atuais (`orderBy` em um campo, `where user_email ==`) usam índices automáticos. Query nova que combine `where` com `orderBy` em outro campo exige criar `firestore.indexes.json`.
+- Índices compostos ficam em `firestore.indexes.json` (referenciado em `firebase.json`). Hoje há um: `feedbacks` por `status` ascendente + `created_at` descendente (filtros Novos/Lidos). As demais queries usam índices automáticos; query nova que combine `where` com `orderBy` em outro campo exige novo índice.
 - Toda nova coleção precisa de um `match` explícito: o fallback nega tudo.
-- Alterações de regras são publicadas com `firebase deploy --only firestore:rules`, depois de revisadas.
+- Alterações de regras e índices são publicadas com `firebase deploy --only firestore:rules,firestore:indexes`, depois de revisadas.
 
 ## 6. Integração com a DoK
 
@@ -197,6 +218,7 @@ Campos ausentes na resposta viram `0`. A falta de `housesAndCards` lança `Forma
 5. **Decks globais** (`/home`): `orderBy` em `sas | name | aerc | synergy`, crescente ou decrescente, `limit(20)` + `startAfterDocument`. **Com busca ativa, carrega a coleção inteira** e filtra pelo nome no cliente.
 6. **Meus decks** (`/user`): stream em `decks where user_email == email`, com ordenação e busca feitas no cliente.
 7. **Idioma** (`/settings`): grava em `users.language` e aplica com `setLocale`. Se der erro, volta ao idioma anterior.
+8. **Feedback** (`/feedback`): categoria + mensagem (10 a 1000 caracteres) gravadas em `feedbacks`, com limite de 60 s entre envios no cliente. Admins (`is_admin`) veem "Feedbacks recebidos" em `/settings`, listam por filtro (paginação de 20) e abrem o detalhe para marcar como lido/novo, copiar o e-mail e responder por `mailto:`.
 
 ---
 
@@ -210,7 +232,7 @@ Campos ausentes na resposta viram `0`. A falta de `housesAndCards` lança `Forma
 
 ### Textos e i18n
 - **Toda string visível passa por `translate('SECAO.CHAVE')`**, e a chave precisa existir nos **três** arquivos (`pt-BR`, `en`, `es`). Os arquivos JSON têm BOM UTF-8: mantenha.
-- Seções de chave atuais: `COMMON, AUTH, REGISTER, HOME, USER, EDIT_USER, SCANNER, DECK, MASTER_VAULT, FIREBASE, LANGUAGES, ABOUT`. Prefira reaproveitar uma seção antes de criar outra.
+- Seções de chave atuais: `COMMON, AUTH, REGISTER, HOME, USER, EDIT_USER, SCANNER, DECK, MASTER_VAULT, FIREBASE, LANGUAGES, ABOUT, SETTINGS, FEEDBACK, NAV`. Prefira reaproveitar uma seção antes de criar outra.
 - Interpolação: `namedArgs` com `{nome}` no JSON.
 - Idioma novo: adicionar em `main.dart` (`supportedLocales`), em `language.dart` (as duas tabelas), nos itens de idioma das telas Settings/EditUser e criar o JSON.
 
@@ -245,7 +267,7 @@ Registrados para que nenhuma implementação piore estes pontos sem perceber. Co
 | 6 | O QR code é interpretado como "últimos 17 caracteres sem hífen" | `idscanner.dart` |
 | 7 | A validação da API Key depende de um deck fixo continuar existindo na DoK | `_auth_services.dart`, `_firebase_collections.dart` |
 | 8 | Resolvido na spec 03: o percentil usa `formatStat` e `topPercent` | `deck.dart` |
-| 9 | Textos fixos sem tradução: "Settings", "About Us" (a página About foi traduzida na spec 03) | `settings.dart` |
+| 9 | Resolvido na spec 06: "Settings" e "About Us" agora são traduzidos (seção `SETTINGS`) | `settings.dart` |
 | 10 | Login com Google sem implementação; Chains com valor fixo `0` (ambos planejados, não remover) | `login.dart`, `user.dart` |
 | 11 | Mistura de `pushNamed` e `pushReplacementNamed` entre as abas (a pilha de telas cresce) | telas com navbar |
 | 12 | `applicationId` ainda é `com.example.forgebase`; `pubspec.yaml` mantém a descrição padrão | Android / pubspec |

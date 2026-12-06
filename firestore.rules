@@ -10,8 +10,14 @@ service cloud.firestore {
       return request.auth.token.email;
     }
 
+    function isAdmin() {
+      return signedIn()
+        && get(/databases/$(database)/documents/users/$(authEmail())).data.get('is_admin', false) == true;
+    }
+
     match /users/{userEmail} {
-      allow read, delete: if signedIn() && authEmail() == userEmail;
+      allow read: if signedIn() && (authEmail() == userEmail || isAdmin());
+      allow delete: if signedIn() && authEmail() == userEmail;
 
       allow create: if signedIn()
         && authEmail() == userEmail
@@ -21,7 +27,8 @@ service cloud.firestore {
       allow update: if signedIn()
         && authEmail() == userEmail
         && request.resource.data.user == resource.data.user
-        && request.resource.data.keys().hasOnly(['user', 'api_key', 'user_image', 'language']);
+        && request.resource.data.keys().hasOnly(['user', 'api_key', 'user_image', 'language', 'is_admin'])
+        && request.resource.data.get('is_admin', false) == resource.data.get('is_admin', false);
     }
 
     match /decks/{deckId} {
@@ -40,6 +47,28 @@ service cloud.firestore {
           || (resource.data.user_email == ''
             && request.resource.data.user_email == authEmail())
         );
+
+      allow delete: if false;
+    }
+
+    match /feedbacks/{feedbackId} {
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['user_email', 'user_name', 'category', 'message', 'language', 'status', 'created_at'])
+        && request.resource.data.keys().hasAll(['user_email', 'user_name', 'category', 'message', 'language', 'status', 'created_at'])
+        && request.resource.data.user_email == authEmail()
+        && request.resource.data.user_name is string && request.resource.data.user_name.size() <= 100
+        && request.resource.data.category in ['SUGGESTION', 'IMPROVEMENT', 'CRITICISM', 'BUG', 'OTHER']
+        && request.resource.data.message is string
+        && request.resource.data.message.size() >= 10 && request.resource.data.message.size() <= 1000
+        && request.resource.data.language in ['pt-BR', 'en', 'es']
+        && request.resource.data.status == 'new'
+        && request.resource.data.created_at == request.time;
+
+      allow read: if isAdmin();
+
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+        && request.resource.data.status in ['new', 'read'];
 
       allow delete: if false;
     }

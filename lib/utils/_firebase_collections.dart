@@ -40,6 +40,62 @@ class FirebaseColletion {
     });
   }
 
+  Future<bool> isAdmin(String userEmail) async {
+    final doc = await _db.collection('users').doc(userEmail).get();
+    return doc.data()?['is_admin'] == true;
+  }
+
+  Future<void> sendFeedback({
+    required String userEmail,
+    required String userName,
+    required String category,
+    required String message,
+    required String language,
+  }) async {
+    await _db.collection('feedbacks').add({
+      'user_email': userEmail,
+      'user_name':
+          userName.length > 100 ? userName.substring(0, 100) : userName,
+      'category': category,
+      'message': message.trim(),
+      'language': normalizeLanguageCode(language),
+      'status': 'new',
+      'created_at': FieldValue.serverTimestamp(),
+    });
+  }
+
+  Query<Map<String, dynamic>> _feedbacksQuery(String? status) {
+    Query<Map<String, dynamic>> query = _db.collection('feedbacks');
+    if (status != null) query = query.where('status', isEqualTo: status);
+    return query;
+  }
+
+  Future<QuerySnapshot<Map<String, dynamic>>> getFeedbacks({
+    String? status,
+    DocumentSnapshot? startAfter,
+    int limit = 20,
+  }) {
+    var query = _feedbacksQuery(
+      status,
+    ).orderBy('created_at', descending: true).limit(limit);
+    if (startAfter != null) query = query.startAfterDocument(startAfter);
+    return query.get();
+  }
+
+  Future<int> countFeedbacks({String? status}) async {
+    final snapshot = await _feedbacksQuery(status).count().get();
+    return snapshot.count ?? 0;
+  }
+
+  Future<Map<String, dynamic>?> getFeedback(String id) async {
+    final doc = await _db.collection('feedbacks').doc(id).get();
+    return doc.data();
+  }
+
+  Future<void> setFeedbackStatus(String id, String status) async {
+    await _db.collection('feedbacks').doc(id).update({'status': status});
+  }
+
   Future<void> insertDeck(
     String userEmail,
     String deckId,
@@ -76,15 +132,16 @@ class FirebaseColletion {
   }
 
   Future<Uint8List?> getUserImage(String userEmail) async {
-    // ignore: unnecessary_null_comparison
-    if (userEmail != null) {
-      final doc = await _db.collection('users').doc(userEmail).get();
-      if (doc.exists) {
-        final base64Image = doc['user_image'];
-        return base64Decode(base64Image);
-      }
+    if (userEmail.isEmpty) return null;
+    final doc = await _db.collection('users').doc(userEmail).get();
+    final base64Image = doc.data()?['user_image'];
+    if (base64Image is! String || base64Image.isEmpty) return null;
+    try {
+      final bytes = base64Decode(base64Image);
+      return bytes.isEmpty ? null : bytes;
+    } on FormatException {
+      return null;
     }
-    return null;
   }
 
   Future<void> unlinkDecksUser(String userEmail) async {

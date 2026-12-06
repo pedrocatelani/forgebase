@@ -2,8 +2,11 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:forgebase/pages/about.dart';
+import 'package:forgebase/pages/admin_feedback_detail.dart';
+import 'package:forgebase/pages/admin_feedbacks.dart';
 import 'package:forgebase/pages/deck.dart';
 import 'package:forgebase/pages/edituser.dart';
+import 'package:forgebase/pages/feedback.dart';
 import 'package:forgebase/pages/home.dart';
 import 'package:forgebase/pages/idscanner.dart';
 import 'package:forgebase/pages/mastervault.dart';
@@ -44,9 +47,12 @@ class ForgeBaseApp extends StatelessWidget {
       locale: context.locale,
       routes: {
         "/about": (context) => AboutPage(),
+        "/admin/feedback": (context) => AdminFeedbackDetailPage(),
+        "/admin/feedbacks": (context) => AdminFeedbacksPage(),
         "/camera": (context) => QRScannerScreen(),
         "/deck": (context) => DeckPage(),
         "/edituser": (context) => EditUserPage(),
+        "/feedback": (context) => FeedbackPage(),
         "/home": (context) => HomePage(),
         "/login": (context) => LoginPage(),
         "/mastervault": (context) => MasterVault(),
