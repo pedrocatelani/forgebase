@@ -124,23 +124,23 @@ class LoginPage extends StatelessWidget {
                         style: TextStyle(fontSize: 20),
                       ),
                     ),
-                    Column(
-                      children: [
-                        Text(translate('AUTH.LOGIN_WITH')),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            InkWell(
-                              onTap: () {},
-                              child: Image.asset(
-                                'assets/google_icon.png',
-                                width: 30,
-                                height: 30,
-                              ),
-                            ),
-                          ],
+                    OutlinedButton.icon(
+                      onPressed: () => authService.signInWithGoogle(context),
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: Size(double.infinity, 56),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(18),
                         ),
-                      ],
+                      ),
+                      icon: Image.asset(
+                        'assets/google_icon.png',
+                        width: 24,
+                        height: 24,
+                      ),
+                      label: Text(
+                        translate('AUTH.LOGIN_WITH_GOOGLE'),
+                        style: TextStyle(fontSize: 18),
+                      ),
                     ),
                     Row(
                       mainAxisAlignment: MainAxisAlignment.center,

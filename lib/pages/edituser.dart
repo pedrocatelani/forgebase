@@ -225,6 +225,7 @@ class _EditUserPageState extends State<EditUserPage> {
                       ),
                     ),
                   ),
+                  if (authService.hasPasswordProvider)
                   ElevatedButton(
                     onPressed:
                         () => showDialog(
@@ -339,15 +340,18 @@ class _EditUserPageState extends State<EditUserPage> {
                                   translate('EDIT_USER.CONFIRM_DELETE_ACCOUNT'),
                                 ),
                                 actions: [
-                                  PasswordField(
-                                    controller: txtUserPassword,
-                                    decoration: InputDecoration(
-                                      label: Text(translate('AUTH.PASSWORD')),
-                                      border: OutlineInputBorder(
-                                        borderRadius: BorderRadius.circular(22),
+                                  if (!authService.isGoogleOnly)
+                                    PasswordField(
+                                      controller: txtUserPassword,
+                                      decoration: InputDecoration(
+                                        label: Text(translate('AUTH.PASSWORD')),
+                                        border: OutlineInputBorder(
+                                          borderRadius: BorderRadius.circular(
+                                            22,
+                                          ),
+                                        ),
                                       ),
                                     ),
-                                  ),
                                   Row(
                                     children: [
                                       TextButton(

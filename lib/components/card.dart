@@ -9,6 +9,10 @@ class CardWidget extends StatelessWidget {
   const CardWidget({super.key, required this.data});
   final Map<dynamic, dynamic> data;
 
+  static const double _margin = 8;
+  static const double _height = 256;
+  static const double extent = _height + _margin * 2;
+
   static const _footerTraits = [
     StatTrait.expectedAember,
     StatTrait.aemberControl,
@@ -25,7 +29,8 @@ class CardWidget extends StatelessWidget {
     final houses = List<dynamic>.from(data['housesNames'] ?? const []);
 
     return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+      height: _height,
+      margin: const EdgeInsets.symmetric(horizontal: 8, vertical: _margin),
       decoration: BoxDecoration(
         color: DeckColors.surface,
         borderRadius: BorderRadius.circular(18),
@@ -46,48 +51,60 @@ class CardWidget extends StatelessWidget {
                   arguments: {"id": data["vaulId"]},
                 ),
             child: Column(
-              mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 _header(houses),
-                Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 12,
-                  ),
-                  child: Row(
-                    children: [
-                      _SasSeal(
-                        sas: numField(data, 'sas'),
-                        color: tier.color,
-                        shadow: tier.shadow,
-                      ),
-                      const SizedBox(width: 14),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              '${data['name'] ?? ''}',
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: GoogleFonts.cinzel(
-                                fontSize: 16,
-                                fontWeight: FontWeight.bold,
-                                color: DeckColors.textTitle,
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 12,
+                    ),
+                    child: Row(
+                      children: [
+                        _SasSeal(
+                          sas: numField(data, 'sas'),
+                          color: tier.color,
+                          shadow: tier.shadow,
+                        ),
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              SizedBox(
+                                height: 46,
+                                child: Text(
+                                  '${data['name'] ?? ''}',
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: GoogleFonts.cinzel(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.bold,
+                                    color: DeckColors.textTitle,
+                                  ),
+                                ),
                               ),
-                            ),
-                            if (percentile > 0) ...[
                               const SizedBox(height: 8),
-                              _TopBadge(
-                                percent: topPercent(percentile),
-                                color: tier.color,
+                              SizedBox(
+                                height: 34,
+                                child:
+                                    percentile > 0
+                                        ? Align(
+                                          alignment: Alignment.centerLeft,
+                                          child: _TopBadge(
+                                            percent: topPercent(percentile),
+                                            color: tier.color,
+                                          ),
+                                        )
+                                        : null,
                               ),
                             ],
-                          ],
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
                 _footer(),

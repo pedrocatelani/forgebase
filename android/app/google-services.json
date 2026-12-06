@@ -12,7 +12,20 @@
           "package_name": "com.example.forgebase"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "355471257330-hjnjee1urbs3i36anh6io2magppd8oau.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.forgebase",
+            "certificate_hash": "4a9594d17fa2152e3b116aeb05c9a589649b52a1"
+          }
+        },
+        {
+          "client_id": "355471257330-70d4e45v8710v77dj69ntbcnn3au4do0.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyCPClowHgljrjgYPX43UTMjDOtQwv-vrOw"
@@ -20,26 +33,12 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
-        }
-      }
-    },
-    {
-      "client_info": {
-        "mobilesdk_app_id": "1:355471257330:android:e4f0c34fc94e9cd5e86a6b",
-        "android_client_info": {
-          "package_name": "forgebase.app"
-        }
-      },
-      "oauth_client": [],
-      "api_key": [
-        {
-          "current_key": "AIzaSyCPClowHgljrjgYPX43UTMjDOtQwv-vrOw"
-        }
-      ],
-      "services": {
-        "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "355471257330-70d4e45v8710v77dj69ntbcnn3au4do0.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
         }
       }
     }

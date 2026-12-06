@@ -50,7 +50,7 @@ Começou em 14/04/2025 como projeto de faculdade (Fatec São José do Rio Preto)
 ## 3. Stack
 
 - **Flutter / Dart** (SDK `^3.7.0`), tema escuro próprio (`geistoidTheme` em `lib/pages/forgebase.dart`).
-- **Firebase**: projeto `forgebase-88b12`, com Auth (e-mail/senha) e Cloud Firestore. Só a plataforma **Android** está configurada (`firebase.json`, `firebase_options.dart`).
+- **Firebase**: projeto `forgebase-88b12`, com Auth (e-mail/senha e Google, via `google_sign_in`) e Cloud Firestore. Só a plataforma **Android** está configurada (`firebase.json`, `firebase_options.dart`).
 - **Plataformas-alvo**: hoje só **Android**. Há plano de uma versão **Windows**: evite APIs ou plugins exclusivos de mobile quando houver alternativa multiplataforma, e isole o que for exclusivo (scanner, câmera, WebView).
 - **HTTP**: pacote `http` para chamar a DoK.
 - **i18n**: `easy_localization`, com `pt-BR` (padrão e fallback), `en` e `es`.
@@ -93,9 +93,10 @@ Não existe camada de modelo: decks e usuários circulam como `Map<dynamic, dyna
 | Rota | Tela | Observação |
 |---|---|---|
 | `/login` | `LoginPage` | Rota inicial quando não há usuário logado |
+| `/complete-profile` | `CompleteProfilePage` | Completar cadastro de quem entrou com Google sem `users/{email}` (nome, API Key, idioma, "Sair"). Rota inicial se há usuário logado sem documento (decidido em `main.dart`) |
 | `/register` | `RegisterPage` | Carrossel explica como obter a API Key da DoK |
 | `/user` | `UserPage` | Rota inicial quando há usuário logado. Perfil + "Meus decks" + botões de scanner e busca |
-| `/home` | `HomePage` | Decks globais, paginados (20 por vez) |
+| `/home` | `HomePage` | Decks globais, janela deslizante de 60 decks (3 páginas de 20), `CardWidget.extent` fixo |
 | `/settings` | `SettingsPage` | Idioma, "Enviar feedback", "Feedbacks recebidos" (só admin, com selo de novos) e link para About |
 | `/about` | `AboutPage` | Localizada (pt-BR, en, es) |
 | `/edituser` | `EditUserPage` | Foto, sincronização com a DoK, troca de senha, logout, exclusão de conta, nome/API Key |
@@ -113,7 +114,7 @@ A navbar (`ForgebaseCrystalNavigationBar`) tem 3 abas, nesta ordem: `home`, `use
 | Componente | Uso |
 |---|---|
 | `CustomBackground` | Gradiente roxo → `#1C1B22` atrás das telas |
-| `CardWidget` | Card-resumo de deck (casas, expansão, selo do SAS, "Top x%" e 6 traits). Ao tocar, abre `/deck` |
+| `CardWidget` | Card-resumo de deck (casas, expansão, selo do SAS, "Top x%" e 6 traits), com altura fixa (`CardWidget.extent`, 272 px com margens). Ao tocar, abre `/deck` |
 | `CardBonus` e `BonusIcon` (`stat_icon.dart`) | Bônus de carta (Æmber, captura, dano, compra, descarte) e seu ícone SVG chapado (16 px) |
 | `showCardImage` (`card_image_dialog.dart`) | Diálogo com a imagem da carta (zoom 1x a 4x), aberto ao tocar no nome da carta na página do deck |
 | `StatIcon` (`stat_icon.dart`) | Ícone SVG de uma estatística (`StatTrait`); medalhão a partir de 24 px, chapado abaixo. Também define `StatCategory` (cor e rótulo) |
@@ -212,10 +213,10 @@ Campos ausentes na resposta viram `0`. A falta de `housesAndCards` lança `Forma
 ## 7. Fluxos principais
 
 1. **Cadastro**: nome, e-mail, senha, confirmação, API Key DoK e idioma. A API Key é validada → cria o usuário no Auth → `users/{email}` → `/home`.
-2. **Login**: Auth → lê `language` → `setLocale` → `/home`. "Esqueci a senha" usa `sendPasswordResetEmail`. O botão Google existe, mas **não faz nada** (`onTap: () {}`).
+2. **Login**: Auth → lê `language` → `setLocale` → `/home`. "Esqueci a senha" usa `sendPasswordResetEmail`. **Login com Google** (`google_sign_in` 7.x, `signInWithGoogle`): se `users/{email}` existe, aplica o idioma e vai a `/home`; senão vai a `/complete-profile` (`completeProfile` valida a API Key como no cadastro e cria o documento). Contas só Google reautenticam com Google ao excluir a conta e não têm troca de senha. Exige SHA-1/SHA-256 no Firebase e `google-services.json` com `oauth_client`.
 3. **Adicionar deck por QR/ID**: `/camera` lê o QR (últimos 17 caracteres sem hífen) ou recebe o ID digitado → `/mastervault` com o ID → o usuário copia o ID, busca o deck na WebView do Master Vault e toca em salvar → o app pega os **últimos 36 caracteres da URL atual** como UUID → `saveDeck` → DoK `v3/decks` → Firestore → `/user`.
 4. **Sincronizar com a DoK** (`/edituser`): `syncDoK` chama `importDoKDecks` (qualquer falha vira `status` 0 ou o HTTP da DoK) e, para cada deck (blocos de 10 em paralelo), lê `decks/{vaulId}` com `doc.get`: insere se não existe, reivindica se abandonado, ignora se tiver outro dono, ou regrava se `_needsUpdate` (campos de SAS/estatísticas mudaram, falta `owner_name` ou alguma carta não tem `rarity`). Devolve um `DeckSyncResult` (added, claimed, updated, unchanged, failed, ownedByOthers); a UI mostra progresso no botão e um resumo no final, ou SnackBar de erro por status (401, 429, 0, outro).
-5. **Decks globais** (`/home`): `orderBy` em `sas | name | aerc | synergy`, crescente ou decrescente, `limit(20)` + `startAfterDocument`. **Com busca ativa, carrega a coleção inteira** e filtra pelo nome no cliente.
+5. **Decks globais** (`/home`): `orderBy` em `sas | name | aerc | synergy`, crescente ou decrescente. Janela deslizante de no máximo 60 decks: `startAfterDocument(lastDoc).limit(20)` para baixo e `endBeforeDocument(firstDoc).limitToLast(20)` para cima, a ~600 px da borda, com `jumpTo` compensando os 20 itens removidos/inseridos (card de altura fixa). **Com busca ativa, carrega a coleção inteira** e filtra pelo nome no cliente.
 6. **Meus decks** (`/user`): stream em `decks where user_email == email`, com ordenação e busca feitas no cliente.
 7. **Idioma** (`/settings`): grava em `users.language` e aplica com `setLocale`. Se der erro, volta ao idioma anterior.
 8. **Feedback** (`/feedback`): categoria + mensagem (10 a 1000 caracteres) gravadas em `feedbacks`, com limite de 60 s entre envios no cliente. Admins (`is_admin`) veem "Feedbacks recebidos" em `/settings`, listam por filtro (paginação de 20) e abrem o detalhe para marcar como lido/novo, copiar o e-mail e responder por `mailto:`.
@@ -262,13 +263,13 @@ Registrados para que nenhuma implementação piore estes pontos sem perceber. Co
 | 1 | API Key da DoK salva em texto puro no Firestore | `users.api_key` |
 | 2 | Resolvido em `fix/FirestoreRules`: ver specs/01-firestore-security-rules.md | `firestore.rules` |
 | 3 | Foto de perfil em base64 dentro do documento (limite de 1 MiB do Firestore) | `uploadUserImage` |
-| 4 | Busca global carrega a coleção `decks` inteira | `home.dart` |
+| 4 | Busca global carrega a coleção `decks` inteira, sem `limit` (a janela deslizante não se aplica à busca) | `home.dart` |
 | 5 | O ID do deck no Master Vault é extraído dos últimos 36 caracteres da URL (frágil se a URL mudar) | `mastervault.dart` |
 | 6 | O QR code é interpretado como "últimos 17 caracteres sem hífen" | `idscanner.dart` |
 | 7 | A validação da API Key depende de um deck fixo continuar existindo na DoK | `_auth_services.dart`, `_firebase_collections.dart` |
 | 8 | Resolvido na spec 03: o percentil usa `formatStat` e `topPercent` | `deck.dart` |
 | 9 | Resolvido na spec 06: "Settings" e "About Us" agora são traduzidos (seção `SETTINGS`) | `settings.dart` |
-| 10 | Login com Google sem implementação; Chains com valor fixo `0` (ambos planejados, não remover) | `login.dart`, `user.dart` |
+| 10 | Chains com valor fixo `0` (planejado, não remover). Login com Google implementado na spec 07 | `login.dart`, `user.dart` |
 | 11 | Mistura de `pushNamed` e `pushReplacementNamed` entre as abas (a pilha de telas cresce) | telas com navbar |
 | 12 | `applicationId` ainda é `com.example.forgebase`; `pubspec.yaml` mantém a descrição padrão | Android / pubspec |
 | 13 | Nomes com erro de digitação mantidos por compatibilidade: `FirebaseColletion`, `vaulId` | utils |
