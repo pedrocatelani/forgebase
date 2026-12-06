@@ -1,13 +1,18 @@
 import 'dart:async';
+import 'dart:math';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:forgebase/components/background.dart';
 import 'package:forgebase/components/card.dart';
 import 'package:forgebase/components/crystal_nav_bar.dart';
+import 'package:forgebase/components/dok_sync.dart';
 import 'package:forgebase/components/forgebase_action_icon_button.dart';
+import 'package:forgebase/components/sort_bar.dart';
 import 'package:forgebase/utils/_firebase_collections.dart';
+import 'package:forgebase/utils/deck_format.dart';
 import 'package:forgebase/utils/translate.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:forgebase/components/search_dialog.dart';
 
@@ -21,6 +26,10 @@ class UserPage extends StatefulWidget {
 }
 
 class _UserPageState extends State<UserPage> {
+  static const _accent = Color(0xFFB692F6);
+  static const _border = Color(0xFF3E3A4E);
+  static const _shadow = Color(0xFF15121C);
+
   final FirebaseColletion database = FirebaseColletion();
   final User? user = FirebaseAuth.instance.currentUser;
 
@@ -31,6 +40,8 @@ class _UserPageState extends State<UserPage> {
   StreamSubscription? decksCounter;
   Uint8List? _imageBytes;
   bool _ownerNameSynced = false;
+  bool _isSyncing = false;
+  String? _syncProgress;
 
   late final SearchHelper searchHelper;
 
@@ -73,9 +84,200 @@ class _UserPageState extends State<UserPage> {
 
   void buildImage() async {
     final image = await database.getUserImage(user!.email!);
+    if (!mounted) return;
     setState(() {
       _imageBytes = image;
     });
+  }
+
+  Future<void> _syncDecks() async {
+    if (_isSyncing) return;
+    setState(() => _isSyncing = true);
+    await runDoKSync(
+      context,
+      onProgress: (progress) {
+        if (!mounted) return;
+        setState(() {
+          _isSyncing = progress != null;
+          _syncProgress = progress;
+        });
+      },
+    );
+  }
+
+  String get _initials {
+    final parts =
+        (user?.displayName ?? '')
+            .trim()
+            .split(RegExp(r'\s+'))
+            .where((p) => p.isNotEmpty)
+            .toList();
+    if (parts.isEmpty) return '?';
+    return parts.take(2).map((p) => p[0].toUpperCase()).join();
+  }
+
+  Widget _avatar() {
+    return Container(
+      width: 100,
+      height: 100,
+      padding: const EdgeInsets.all(3),
+      decoration: const BoxDecoration(
+        shape: BoxShape.circle,
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFFF7C548), _accent, Color(0xFF5A3BA8)],
+        ),
+        boxShadow: [BoxShadow(color: _shadow, offset: Offset(0, 5))],
+      ),
+      child: Container(
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: DeckColors.surface,
+          border: Border.all(color: DeckColors.ink, width: 2),
+          image:
+              _imageBytes != null
+                  ? DecorationImage(
+                    image: MemoryImage(_imageBytes!),
+                    fit: BoxFit.cover,
+                  )
+                  : null,
+        ),
+        alignment: Alignment.center,
+        child:
+            _imageBytes == null
+                ? Text(
+                  _initials,
+                  style: GoogleFonts.cinzel(
+                    fontSize: 34,
+                    fontWeight: FontWeight.bold,
+                    color: DeckColors.textTitle,
+                  ),
+                )
+                : null,
+      ),
+    );
+  }
+
+  Widget _counter(
+    String value,
+    String labelKey,
+    IconData icon,
+    Color valueColor,
+  ) {
+    return Column(
+      children: [
+        Text(
+          value,
+          style: GoogleFonts.cinzel(
+            fontSize: 22,
+            fontWeight: FontWeight.bold,
+            color: valueColor,
+          ),
+        ),
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          spacing: 4,
+          children: [
+            Icon(icon, size: 14, color: DeckColors.textMuted),
+            Text(
+              translate(labelKey),
+              style: const TextStyle(fontSize: 13, color: DeckColors.textMuted),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _emptyState() {
+    return CustomPaint(
+      painter: _DashedBorderPainter(),
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.fromLTRB(22, 20, 22, 18),
+        child: Column(
+          spacing: 12,
+          children: [
+            const _EmptyIllustration(),
+            Text(
+              translate('USER.EMPTY_TITLE'),
+              textAlign: TextAlign.center,
+              style: GoogleFonts.cinzel(
+                fontSize: 18,
+                color: DeckColors.textTitle,
+              ),
+            ),
+            Text(
+              translate('USER.EMPTY_TEXT'),
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 15, color: Color(0xFFC9C2DE)),
+            ),
+            Container(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(14),
+                boxShadow: const [
+                  BoxShadow(color: Color(0xFF5A3BA8), offset: Offset(0, 4)),
+                ],
+              ),
+              child: ElevatedButton(
+                onPressed: _isSyncing ? null : _syncDecks,
+                style: ElevatedButton.styleFrom(
+                  minimumSize: const Size(double.infinity, 52),
+                  backgroundColor: _accent,
+                  foregroundColor: const Color(0xFF1C1B22),
+                  disabledBackgroundColor: _accent.withValues(alpha: 0.6),
+                  disabledForegroundColor: const Color(0xFF1C1B22),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  spacing: 8,
+                  children: [
+                    if (_isSyncing)
+                      const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    else
+                      const Icon(Icons.sync_rounded),
+                    Flexible(
+                      child: Text(
+                        _isSyncing
+                            ? (_syncProgress ?? '')
+                            : translate('USER.SYNC_DECKS'),
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pushNamed(context, '/camera'),
+              style: TextButton.styleFrom(
+                minimumSize: const Size(double.infinity, 48),
+                foregroundColor: DeckColors.textPrimary,
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                spacing: 8,
+                children: [
+                  const Icon(Icons.qr_code_scanner),
+                  Flexible(child: Text(translate('USER.EMPTY_SCAN'))),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   @override
@@ -106,78 +308,61 @@ class _UserPageState extends State<UserPage> {
                   spacing: 16,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Center(
-                      child: Stack(
-                        alignment: Alignment.center,
-                        children: [
-                          Container(
-                            width: 100,
-                            height: 100,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: Colors.grey[300],
-                              image:
-                                  _imageBytes != null
-                                      ? DecorationImage(
-                                        image: MemoryImage(_imageBytes!),
-                                        fit: BoxFit.cover,
-                                      )
-                                      : null,
-                            ),
-                            child:
-                                _imageBytes == null
-                                    ? Icon(
-                                      Icons.person,
-                                      size: 50,
-                                      color: Colors.white,
-                                    )
-                                    : null,
-                          ),
-                        ],
-                      ),
-                    ),
+                    Center(child: _avatar()),
                     Center(
                       child: Text(
-                        '${user?.displayName}',
-                        style: TextStyle(fontSize: 18),
+                        user?.displayName ?? '',
+                        textAlign: TextAlign.center,
+                        style: GoogleFonts.cinzel(
+                          fontSize: 21,
+                          fontWeight: FontWeight.bold,
+                          color: DeckColors.textTitle,
+                        ),
                       ),
                     ),
                     Center(
-                      child: ElevatedButton(
+                      child: ElevatedButton.icon(
                         onPressed:
                             () => Navigator.pushReplacementNamed(
                               context,
                               '/edituser',
                             ),
-                        child: Text(translate('USER.EDIT_PROFILE')),
+                        style: ElevatedButton.styleFrom(
+                          minimumSize: const Size(0, 40),
+                          backgroundColor: const Color(0xFF39364B),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                        ),
+                        icon: const Icon(
+                          Icons.edit_outlined,
+                          size: 16,
+                          color: _accent,
+                        ),
+                        label: Text(
+                          translate('USER.EDIT_PROFILE'),
+                          style: const TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
                       ),
                     ),
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceAround,
                       children: [
-                        Column(
-                          children: [
-                            Text(
-                              decksQnt ?? "0",
-                              style: TextStyle(
-                                fontSize: 18,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                            Text(translate('USER.DECKS')),
-                          ],
+                        _counter(
+                          decksQnt ?? '0',
+                          'USER.DECKS',
+                          Icons.style_outlined,
+                          const Color(0xFFFFB800),
                         ),
-                        Column(
-                          children: [
-                            Text(
-                              '0',
-                              style: TextStyle(
-                                fontSize: 18,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                            Text(translate('USER.CHAINS')),
-                          ],
+                        Container(width: 1, height: 36, color: _border),
+                        _counter(
+                          '0',
+                          'USER.CHAINS',
+                          Icons.link,
+                          DeckColors.textPrimary,
                         ),
                       ],
                     ),
@@ -186,9 +371,10 @@ class _UserPageState extends State<UserPage> {
                       children: [
                         Text(
                           translate('USER.MY_DECKS'),
-                          style: TextStyle(
+                          style: GoogleFonts.cinzel(
                             fontSize: 18,
                             fontWeight: FontWeight.bold,
+                            color: DeckColors.textTitle,
                           ),
                         ),
                         Row(
@@ -199,6 +385,20 @@ class _UserPageState extends State<UserPage> {
                               tooltip: translate('SCANNER.ADD_DECK'),
                               onPressed:
                                   () => Navigator.pushNamed(context, '/camera'),
+                            ),
+                            IconButton(
+                              tooltip: translate('USER.SYNC_DECKS'),
+                              onPressed: _isSyncing ? null : _syncDecks,
+                              icon:
+                                  _isSyncing
+                                      ? const SizedBox(
+                                        width: 18,
+                                        height: 18,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                        ),
+                                      )
+                                      : const Icon(Icons.sync_rounded),
                             ),
                             IconButton(
                               tooltip: translate('HOME.SEARCH_DECKS'),
@@ -218,77 +418,30 @@ class _UserPageState extends State<UserPage> {
                         ),
                       ),
 
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Text(
-                          translate('HOME.SELECT_SORTING_METHOD'),
-                          style: TextStyle(fontSize: 16),
-                        ),
-                        DropdownButton(
-                          value: orderBy,
-                          items: [
-                            DropdownMenuItem(value: 'sas', child: Text('SAS')),
-                            DropdownMenuItem(
-                              value: 'name',
-                              child: Text(translate('DECK.NAME')),
-                            ),
-                            DropdownMenuItem(
-                              value: 'aerc',
-                              child: Text('AERC'),
-                            ),
-                            DropdownMenuItem(
-                              value: 'synergy',
-                              child: Text(translate('DECK.SYNERGY')),
-                            ),
-                          ],
-                          onChanged: (newOrder) {
-                            setState(() {
-                              orderBy = newOrder!;
-                            });
-                          },
-                        ),
-
-                        DropdownButton(
-                          value: desc,
-                          items: [
-                            DropdownMenuItem(
-                              value: true,
-                              child: Icon(Icons.arrow_downward_rounded),
-                            ),
-                            DropdownMenuItem(
-                              value: false,
-                              child: Icon(Icons.arrow_upward_rounded),
-                            ),
-                          ],
-                          onChanged: (newDesc) {
-                            setState(() {
-                              desc = newDesc as bool;
-                            });
-                          },
-                        ),
-                      ],
+                    SortBar(
+                      orderBy: orderBy!,
+                      desc: desc,
+                      onOrderChanged: (v) => setState(() => orderBy = v),
+                      onDescChanged: (v) => setState(() => desc = v),
                     ),
 
                     StreamBuilder(
                       stream: stream,
                       builder: (context, snapshot) {
-                        if (!snapshot.hasData) {
-                          return Text(
-                            translate('USER.LOADING_DECKS'),
-                            style: TextStyle(
-                              fontSize: 16,
-                              fontStyle: FontStyle.italic,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          );
-                        }
-
                         if (snapshot.hasError) {
                           return Text(
                             translate(
                               'USER.ERROR',
                               namedArgs: {'error': snapshot.error.toString()},
+                            ),
+                          );
+                        }
+
+                        if (!snapshot.hasData) {
+                          return const Center(
+                            child: Padding(
+                              padding: EdgeInsets.all(16),
+                              child: CircularProgressIndicator(),
                             ),
                           );
                         }
@@ -307,6 +460,10 @@ class _UserPageState extends State<UserPage> {
                                         .toLowerCase();
                                 return name.contains(termLowerCase);
                               }).toList();
+                        }
+
+                        if (decks.isEmpty && searchHelper.searchTerm.isEmpty) {
+                          return _emptyState();
                         }
 
                         if (decks.isEmpty) {
@@ -353,4 +510,91 @@ class _UserPageState extends State<UserPage> {
       ),
     );
   }
+}
+
+class _EmptyIllustration extends StatelessWidget {
+  const _EmptyIllustration();
+
+  Widget _card(Color color, double height, double angle) {
+    return Transform.rotate(
+      angle: angle,
+      child: Container(
+        width: 62,
+        height: height,
+        decoration: BoxDecoration(
+          color: color,
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: DeckColors.ink, width: 2),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 132,
+      height: 96,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          Positioned(
+            left: 8,
+            top: 8,
+            child: _card(const Color(0xFF39364B), 80, -10 * pi / 180),
+          ),
+          Positioned(
+            right: 8,
+            top: 8,
+            child: _card(const Color(0xFF3E3358), 80, 10 * pi / 180),
+          ),
+          Container(
+            width: 62,
+            height: 84,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: DeckColors.surface,
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: const Color(0xFFB692F6), width: 2),
+              boxShadow: const [
+                BoxShadow(color: Color(0xFF15121C), offset: Offset(0, 5)),
+              ],
+            ),
+            child: const Icon(
+              Icons.sync_rounded,
+              size: 30,
+              color: Color(0xFFFFB800),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _DashedBorderPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rrect = RRect.fromRectAndRadius(
+      Offset.zero & size,
+      const Radius.circular(18),
+    );
+    canvas.drawRRect(rrect, Paint()..color = const Color(0x8C2A2930));
+
+    final paint =
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2
+          ..color = const Color(0xFF4A4560);
+    for (final metric in (Path()..addRRect(rrect)).computeMetrics()) {
+      var distance = 0.0;
+      while (distance < metric.length) {
+        canvas.drawPath(metric.extractPath(distance, distance + 8), paint);
+        distance += 14;
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_DashedBorderPainter old) => false;
 }

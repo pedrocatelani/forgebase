@@ -11,6 +11,7 @@ import 'package:forgebase/utils/_get_info.dart';
 import 'package:forgebase/utils/deck_format.dart';
 import 'package:forgebase/utils/translate.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 enum _SelectedTab { home, user, settings }
 
@@ -117,6 +118,8 @@ class _DeckPageState extends State<DeckPage> {
               _sectionTitle('DECK.ALL_TRAITS'),
               const SizedBox(height: 12),
               _allTraits(deck),
+              const SizedBox(height: 20),
+              _openOnDok(),
             ],
           ),
         ),
@@ -125,6 +128,64 @@ class _DeckPageState extends State<DeckPage> {
         currentIndex: _SelectedTab.values.indexOf(selectedTab),
         onTap: onTapChange,
       ),
+    );
+  }
+
+  Future<void> _launchDok() async {
+    var opened = false;
+    try {
+      opened = await launchUrl(
+        Uri.parse('https://decksofkeyforge.com/decks/$_deckId'),
+        mode: LaunchMode.externalApplication,
+      );
+    } catch (_) {}
+    if (!opened && mounted) {
+      ScaffoldMessenger.of(context)
+        ..clearSnackBars()
+        ..showSnackBar(
+          SnackBar(content: Text(translate('DECK.OPEN_ON_DOK_ERROR'))),
+        );
+    }
+  }
+
+  Widget _openOnDok() {
+    const accent = Color(0xFFB692F6);
+    return Column(
+      children: [
+        ElevatedButton(
+          onPressed: _launchDok,
+          style: ElevatedButton.styleFrom(
+            minimumSize: const Size(double.infinity, 56),
+            backgroundColor: const Color(0xFF39364B),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+              side: const BorderSide(color: accent, width: 1.5),
+            ),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            spacing: 10,
+            children: [
+              const Icon(Icons.open_in_new, color: accent),
+              Flexible(
+                child: Text(
+                  translate('DECK.OPEN_ON_DOK'),
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          translate('DECK.OPEN_ON_DOK_HINT'),
+          textAlign: TextAlign.center,
+          style: const TextStyle(fontSize: 13, color: DeckColors.textMuted),
+        ),
+      ],
     );
   }
 

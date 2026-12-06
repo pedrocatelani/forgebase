@@ -57,20 +57,24 @@
     "CLEAR_SEARCH": "Clear search",
     "END_OF_LIST": "You have reached the end of the list!",
     "GLOBAL_DECKS": "Global Decks",
+    "GLOBAL_DECKS_SUBTITLE": "All decks registered on ForgeBase",
     "LOAD_ERROR": "An error occurred! ;-;",
     "NO_DECKS_FOUND": "No decks were found!?",
     "NO_MORE_DECKS": "No more decks!",
     "SEARCH_DECKS": "Search decks",
     "SEARCH_DECKS_HINT": "Enter deck name",
-    "SELECT_SORTING_METHOD": "Select a sorting method: "
+    "SELECT_SORTING_METHOD": "Sort by: "
   },
   "USER": {
     "CHAINS": "Chains",
     "DECKS": "Decks",
     "EDIT_PROFILE": "Edit Profile",
     "ERROR": "Error: {error}",
-    "LOADING_DECKS": "Loading decks ......",
-    "MY_DECKS": "My decks:"
+    "MY_DECKS": "My decks:",
+    "SYNC_DECKS": "Sync with DoK",
+    "EMPTY_TITLE": "Your vault is still empty",
+    "EMPTY_TEXT": "Bring in all the decks you marked as yours on Decks of KeyForge at once. Just sync with DoK.",
+    "EMPTY_SCAN": "Or scan a deck QR code"
   },
   "EDIT_USER": {
     "CHANGE_IMAGE": "Change Image",
@@ -82,8 +86,6 @@
     "SYNC_FETCHING": "Fetching decks from DoK... ({count})",
     "SYNC_PROGRESS": "Updating decks {done}/{total}",
     "SYNC_DONE_TITLE": "Sync complete",
-    "SYNC_ADDED": "{count} new",
-    "SYNC_CLAIMED": "{count} abandoned claimed",
     "SYNC_UPDATED": "{count} updated",
     "SYNC_UNCHANGED": "{count} unchanged",
     "SYNC_OWNED_BY_OTHERS": "{count} owned by someone else",
@@ -93,7 +95,21 @@
     "SYNC_ERROR_RATE_LIMIT": "DoK request limit reached. Try again in 1 minute.",
     "SYNC_ERROR_NETWORK": "Could not reach DoK. Check your internet connection.",
     "SYNC_ERROR_STATUS": "DoK error (status {status}).",
-    "LANGUAGE": "Language"
+    "LANGUAGE": "Language",
+    "SYNC_PENDING_QUESTION": "{count} decks found on DoK that are not in ForgeBase yet. Do you want to bring them in?",
+    "SYNC_PENDING_ABANDONED": "Includes {count} abandoned deck(s) that can be claimed.",
+    "SYNC_BRING_ALL": "Bring all ({count})",
+    "SYNC_SELECT": "Select decks",
+    "SYNC_NOT_NOW": "Not now",
+    "SYNC_SELECT_TITLE": "Bring from DoK",
+    "SYNC_SELECT_HINT": "Decks marked as yours on DoK that are not in ForgeBase yet.",
+    "SYNC_SELECT_ALL": "Select all",
+    "SYNC_SELECT_NONE": "Clear",
+    "SYNC_SELECTED_COUNT": "{count} of {total} selected",
+    "SYNC_BRING_SELECTED": "Bring selected ({count})",
+    "SYNC_ABANDONED_TAG": "Abandoned · will be claimed",
+    "SYNC_IMPORTING": "Bringing decks {done}/{total}",
+    "SYNC_IMPORTED": "{count} deck(s) added"
   },
   "SCANNER": {
     "ADD_DECK": "Add deck",
@@ -188,7 +204,10 @@
       "EFFICIENCY": "Efficiency",
       "DISRUPTION": "Disruption"
     },
-    "UPGRADE": "Upgrade"
+    "UPGRADE": "Upgrade",
+    "OPEN_ON_DOK": "Open on Decks of KeyForge",
+    "OPEN_ON_DOK_HINT": "See the cards and mark the deck as yours on DoK so it is included in the sync.",
+    "OPEN_ON_DOK_ERROR": "Could not open Decks of KeyForge."
   },
   "MASTER_VAULT": {
     "ID_COPIED": "ID copied!",
@@ -212,7 +231,9 @@
         "9": "Step 9: Wait a few moments until it completes.",
         "10": "Step 10: You will be redirected to the user page with your deck."
       }
-    }
+    },
+    "DECK_NOT_ON_DOK": "DoK doesn't have this deck yet. Check the ID or try again in a few minutes.",
+    "IMPORTING_ON_DOK": "Importing the deck on DoK…"
   },
   "FIREBASE": {
     "ABANDONED_DECK_FOUND": "You discovered an abandoned deck",

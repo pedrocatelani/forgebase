@@ -2,19 +2,18 @@ import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
 
-class DoKApi {
-  Future<Map<dynamic, dynamic>> getStatistics(
-    String deckId,
-    String apiKey,
-  ) async {
-    // var deckId = "698aa648-94e2-4a71-a6f7-96d8dbb38430";
-    // var apiKey = "00868570-ba82-44e0-a6c5-40d37c438d19";
+enum DeckFetchStage { fetching, importing, saving }
 
-    var url = Uri.parse(
+class DoKApi {
+  static const _importRetries = 2;
+  static const _importRetryDelay = Duration(seconds: 2);
+
+  Future<Map<dynamic, dynamic>> _fetchDeck(String deckId, String apiKey) async {
+    final url = Uri.parse(
       "https://decksofkeyforge.com/public-api/v3/decks/$deckId",
     );
 
-    var response = await http.get(url, headers: {"Api-Key": apiKey});
+    final response = await http.get(url, headers: {"Api-Key": apiKey});
     final responseBody = utf8.decode(response.bodyBytes);
 
     if (kDebugMode) {
@@ -25,13 +24,53 @@ class DoKApi {
       debugPrint(responseBody);
     }
 
-    if (response.statusCode == 200) {
-      return {
-        "status": response.statusCode,
-        "deck": deckParse(json.decode(responseBody)["deck"]),
-      };
-    } else {
+    if (response.statusCode != 200) {
       return {"status": response.statusCode};
+    }
+
+    final deck = json.decode(responseBody)["deck"];
+    if (deck is Map && deck["housesAndCards"] == null) {
+      return {"status": 404};
+    }
+
+    return {"status": response.statusCode, "deck": deckParse(deck)};
+  }
+
+  Future<Map<dynamic, dynamic>> getStatistics(
+    String deckId,
+    String apiKey, {
+    bool importIfMissing = false,
+    void Function(DeckFetchStage stage)? onStage,
+  }) async {
+    onStage?.call(DeckFetchStage.fetching);
+    var result = await _fetchDeck(deckId, apiKey);
+    if (result["status"] != 404 || !importIfMissing) return result;
+
+    onStage?.call(DeckFetchStage.importing);
+    final importStatus = await importDeck(deckId);
+    if (importStatus != 200) return {"status": importStatus};
+
+    for (var attempt = 0; attempt < _importRetries; attempt++) {
+      await Future.delayed(_importRetryDelay);
+      result = await _fetchDeck(deckId, apiKey);
+      if (result["status"] != 404) return result;
+    }
+    return {"status": 404};
+  }
+
+  Future<int> importDeck(String deckId) async {
+    try {
+      final url = Uri.parse(
+        "https://decksofkeyforge.com/api/decks/$deckId/import",
+      );
+      final response = await http
+          .post(url)
+          .timeout(const Duration(seconds: 30));
+      if (response.statusCode == 417) return 404;
+      if (response.statusCode != 200) return response.statusCode;
+      return utf8.decode(response.bodyBytes).trim() == 'true' ? 200 : 404;
+    } catch (_) {
+      return 0;
     }
   }
 
