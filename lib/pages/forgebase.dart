@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:forgebase/pages/about.dart';
 import 'package:forgebase/pages/admin_feedback_detail.dart';
 import 'package:forgebase/pages/admin_feedbacks.dart';
+import 'package:forgebase/pages/badges.dart';
 import 'package:forgebase/pages/complete_profile.dart';
 import 'package:forgebase/pages/deck.dart';
 import 'package:forgebase/pages/edituser.dart';
@@ -10,6 +11,8 @@ import 'package:forgebase/pages/feedback.dart';
 import 'package:forgebase/pages/home.dart';
 import 'package:forgebase/pages/idscanner.dart';
 import 'package:forgebase/pages/mastervault.dart';
+import 'package:forgebase/pages/player.dart';
+import 'package:forgebase/pages/search.dart';
 import 'package:forgebase/pages/settings.dart';
 import 'package:forgebase/pages/sync_select.dart';
 import 'package:forgebase/pages/user.dart';
@@ -48,6 +51,7 @@ class ForgeBaseApp extends StatelessWidget {
       locale: context.locale,
       routes: {
         "/about": (context) => AboutPage(),
+        "/badges": (context) => BadgesPage(),
         "/admin/feedback": (context) => AdminFeedbackDetailPage(),
         "/admin/feedbacks": (context) => AdminFeedbacksPage(),
         "/camera": (context) => QRScannerScreen(),
@@ -58,7 +62,9 @@ class ForgeBaseApp extends StatelessWidget {
         "/home": (context) => HomePage(),
         "/login": (context) => LoginPage(),
         "/mastervault": (context) => MasterVault(),
+        "/player": (context) => PlayerPage(),
         "/register": (context) => RegisterPage(),
+        "/search": (context) => SearchPage(),
         "/user": (context) => UserPage(),
         "/settings": (context) => SettingsPage(),
         "/sync-select": (context) => SyncSelectPage(),

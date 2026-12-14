@@ -54,7 +54,6 @@
     }
   },
   "HOME": {
-    "CLEAR_SEARCH": "Limpar busca",
     "END_OF_LIST": "Você chegou ao fim da lista!",
     "GLOBAL_DECKS": "Decks globais",
     "GLOBAL_DECKS_SUBTITLE": "Todos os decks cadastrados no ForgeBase",
@@ -66,7 +65,6 @@
     "SELECT_SORTING_METHOD": "Ordenar por: "
   },
   "USER": {
-    "CHAINS": "Correntes",
     "DECKS": "Decks",
     "EDIT_PROFILE": "Editar perfil",
     "ERROR": "Erro: {error}",
@@ -319,5 +317,70 @@
     "HOME": "Início",
     "SETTINGS": "Configurações",
     "USER": "Usuário"
+  },
+  "BADGES": {
+    "TITLE_MINE": "Minhas badges",
+    "TITLE_OTHER": "Badges de {name}",
+    "NAME": {
+      "DECKS": "Decks",
+      "SAS": "Top 5 SAS",
+      "TOURNAMENT": "Torneios",
+      "GAS": "GAS",
+      "TRADES": "Trocas",
+      "SALES": "Vendas"
+    },
+    "DESC": {
+      "DECKS": "Decks cadastrados no perfil.",
+      "SAS": "Soma do SAS dos 5 melhores decks do perfil.",
+      "TOURNAMENT": "Pontos conquistados em torneios.",
+      "GAS": "Soma do GAS dos decks do perfil.",
+      "TRADES": "Trocas de deck confirmadas pelos dois lados.",
+      "SALES": "Vendas de deck confirmadas pelos dois lados."
+    },
+    "TIER": {
+      "CHAINED": "Acorrentado",
+      "UNFORGED": "Não forjado",
+      "AEMBER": "Æmber",
+      "DARK_AEMBER": "Æmber negro"
+    },
+    "A11Y": "Badge {name}, {tier}",
+    "STAGE_START": "Início",
+    "TBD": "A definir",
+    "COMING_SOON": "Em breve",
+    "VALUE_DECKS": "Decks: {count}",
+    "VALUE_SAS": "SAS: {count}",
+    "MISSING": "Faltam {count} para {tier}",
+    "MAX_STAGE": "Último estágio",
+    "EXPOSE": "Expor no meu perfil",
+    "EXPOSED": "Em exposição no seu perfil",
+    "EXPOSE_LOCKED": "Alcance um marco para expor",
+    "EXPOSE_ERROR": "Não foi possível expor a badge. Tente novamente.",
+    "INVITE": "Alcance um marco para expor uma badge",
+    "OPEN": "Ver badges",
+    "CHANGE": "Trocar a badge em exposição"
+  },
+  "SEARCH": {
+    "OPEN": "Buscar contas e decks",
+    "HINT_ACCOUNTS": "Nome do jogador",
+    "HINT_DECKS": "Nome do deck",
+    "TAB_ACCOUNTS": "Contas",
+    "TAB_DECKS": "Decks",
+    "CLEAR": "Limpar busca",
+    "INITIAL_ACCOUNTS": "Digite o nome de um jogador para buscar.",
+    "INITIAL_DECKS": "Digite o nome de um deck para buscar.",
+    "EMPTY": "Nenhum resultado encontrado.",
+    "ERROR": "Não foi possível buscar. Tente novamente.",
+    "RETRY": "Tentar novamente",
+    "DECK_COUNT_ONE": "{count} deck",
+    "DECK_COUNT_OTHER": "{count} decks"
+  },
+  "PLAYER": {
+    "DECKS_OF": "Decks de {name}",
+    "SEARCH_DECKS": "Buscar nos decks de {name}",
+    "NOT_FOUND": "Perfil não encontrado.",
+    "ERROR": "Não foi possível carregar o perfil.",
+    "RETRY": "Tentar novamente",
+    "NO_DECKS": "Este jogador ainda não tem decks.",
+    "VIEW_PROFILE": "Ver o perfil de {name}"
   }
 }

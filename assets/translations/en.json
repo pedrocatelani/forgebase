@@ -54,7 +54,6 @@
     }
   },
   "HOME": {
-    "CLEAR_SEARCH": "Clear search",
     "END_OF_LIST": "You have reached the end of the list!",
     "GLOBAL_DECKS": "Global Decks",
     "GLOBAL_DECKS_SUBTITLE": "All decks registered on ForgeBase",
@@ -66,7 +65,6 @@
     "SELECT_SORTING_METHOD": "Sort by: "
   },
   "USER": {
-    "CHAINS": "Chains",
     "DECKS": "Decks",
     "EDIT_PROFILE": "Edit Profile",
     "ERROR": "Error: {error}",
@@ -319,5 +317,70 @@
     "HOME": "Home",
     "SETTINGS": "Settings",
     "USER": "User"
+  },
+  "BADGES": {
+    "TITLE_MINE": "My badges",
+    "TITLE_OTHER": "{name}'s badges",
+    "NAME": {
+      "DECKS": "Decks",
+      "SAS": "Top 5 SAS",
+      "TOURNAMENT": "Tournaments",
+      "GAS": "GAS",
+      "TRADES": "Trades",
+      "SALES": "Sales"
+    },
+    "DESC": {
+      "DECKS": "Decks registered on the profile.",
+      "SAS": "Sum of the SAS of the profile's 5 best decks.",
+      "TOURNAMENT": "Points earned in tournaments.",
+      "GAS": "Sum of the GAS of the profile's decks.",
+      "TRADES": "Deck trades confirmed by both sides.",
+      "SALES": "Deck sales confirmed by both sides."
+    },
+    "TIER": {
+      "CHAINED": "Chained",
+      "UNFORGED": "Unforged",
+      "AEMBER": "Æmber",
+      "DARK_AEMBER": "Dark Æmber"
+    },
+    "A11Y": "{name} badge, {tier}",
+    "STAGE_START": "Start",
+    "TBD": "To be defined",
+    "COMING_SOON": "Coming soon",
+    "VALUE_DECKS": "Decks: {count}",
+    "VALUE_SAS": "SAS: {count}",
+    "MISSING": "{count} to go for {tier}",
+    "MAX_STAGE": "Final stage",
+    "EXPOSE": "Show on my profile",
+    "EXPOSED": "Shown on your profile",
+    "EXPOSE_LOCKED": "Reach a milestone to show it",
+    "EXPOSE_ERROR": "Could not show the badge. Please try again.",
+    "INVITE": "Reach a milestone to show a badge",
+    "OPEN": "View badges",
+    "CHANGE": "Change the featured badge"
+  },
+  "SEARCH": {
+    "OPEN": "Search accounts and decks",
+    "HINT_ACCOUNTS": "Player name",
+    "HINT_DECKS": "Deck name",
+    "TAB_ACCOUNTS": "Accounts",
+    "TAB_DECKS": "Decks",
+    "CLEAR": "Clear search",
+    "INITIAL_ACCOUNTS": "Type a player name to search.",
+    "INITIAL_DECKS": "Type a deck name to search.",
+    "EMPTY": "No results found.",
+    "ERROR": "Could not search. Please try again.",
+    "RETRY": "Try again",
+    "DECK_COUNT_ONE": "{count} deck",
+    "DECK_COUNT_OTHER": "{count} decks"
+  },
+  "PLAYER": {
+    "DECKS_OF": "{name}'s decks",
+    "SEARCH_DECKS": "Search {name}'s decks",
+    "NOT_FOUND": "Profile not found.",
+    "ERROR": "Could not load the profile.",
+    "RETRY": "Try again",
+    "NO_DECKS": "This player has no decks yet.",
+    "VIEW_PROFILE": "View {name}'s profile"
   }
 }

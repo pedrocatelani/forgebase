@@ -61,6 +61,8 @@ class _EditUserPageState extends State<EditUserPage> {
         });
       },
     );
+    if (!mounted) return;
+    database.syncProfile().catchError((_) {});
   }
 
   @override

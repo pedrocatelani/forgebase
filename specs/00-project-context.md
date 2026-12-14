@@ -23,7 +23,7 @@ Começou em 14/04/2025 como projeto de faculdade (Fatec São José do Rio Preto)
 | Decks of KeyForge (DoK) | Site/API de terceiros que é a fonte de todas as estatísticas dos decks | https://decksofkeyforge.com |
 | Master Vault | Site oficial do KeyForge onde os decks são registrados | https://www.keyforgegame.com |
 | Trello | Board de tarefas do time (privado) | https://trello.com/b/ANMuRtHD/forgebase |
-| Challonge API | Integração planejada (torneios). Hoje só aparece na página About. | https://challonge.com/pt_BR/connect.html |
+| Challonge API | Só um link na página About. Não haverá integração: torneios terão implementação própria (spec 09). | https://challonge.com/pt_BR/connect.html |
 
 ---
 
@@ -35,7 +35,7 @@ Começou em 14/04/2025 como projeto de faculdade (Fatec São José do Rio Preto)
 | **Casa (House)** | Facção. Todo deck tem exatamente 3. | `housesNames` (lista de 3), `houses` (com as cartas), `assets/houses/<nome>.png` |
 | **Expansão (Expansion)** | Coleção/set do deck, no formato `CALL_OF_THE_ARCHONS` | `expansion` |
 | **Æmber** | Recurso do jogo usado para forjar chaves | `expectedAember`, `aemberControl`, `bonusAember` |
-| **Chains** | Penalidade de compra de cartas no jogo | Rótulo `USER.CHAINS` na tela de usuário, com valor fixo `0` (feature planejada) |
+| **Chains** | Penalidade de compra de cartas no jogo | Não usado no app. O contador do perfil deu lugar à badge em exposição (spec 09) |
 | **Master Vault** | Site oficial onde o deck é registrado e consultado | `lib/pages/mastervault.dart` (WebView) |
 | **ID do deck / Vault ID** | UUID de 36 caracteres que identifica o deck no Master Vault e na DoK | Campo `vaulId` e ID do documento Firestore |
 | **QR code do deck** | Fica na carta de identidade do deck. O scanner usa os últimos 17 caracteres e remove os hífens. | `lib/pages/idscanner.dart` |
@@ -44,6 +44,7 @@ Começou em 14/04/2025 como projeto de faculdade (Fatec São José do Rio Preto)
 | **Traits DoK** | Métricas que compõem o AERC | `expectedAember`, `aemberControl`, `creatureControl`, `efficiency`, `recursion`, `effectivePower`, `creatureProtection`, `disruption`, `other` |
 | **DoK API Key** | Chave pessoal que cada usuário gera no site da DoK. É obrigatória no cadastro. | `users.api_key` |
 | **GAS** | Genetic Algorithm Score: o projeto irmão de pesquisa | Página About |
+| **Badge** | Conquista do perfil em 4 estágios (acorrentado, não forjado, Æmber, Æmber negro). Ativas: Decks e Top 5 SAS; as demais aparecem como "Em breve" | `lib/utils/badges.dart`, `assets/icons/badges/` |
 
 ---
 
@@ -77,13 +78,18 @@ lib/
     translate.dart           Wrapper translate(key): deixa a chave em maiúsculas e chama .tr()
     feedback_category.dart   Enum FeedbackCategory (valor, tradução, ícone e cor) e formatação de data do feedback
     deck_format.dart         Formatação de deck: asset de casa, expansão, números por idioma, faixa do SAS
+    badges.dart              Badges, marcos, estágios e escolha da badge em exposição
+    search_text.dart         Normalização de texto e prefixos da busca de contas
+    navigation.dart          openPlayer (o próprio uid abre /user) e openBadges
 assets/
   translations/{pt-BR,en,es}.json
   houses/<casa>.png          Ícones das casas (nome em minúsculas, só letras e números: "Star Alliance" vira staralliance.png)
   icons/stats/{medal,flat}/  Ícones SVG das estatísticas do deck (medalhão e versão chapada)
+  icons/badges/<badge>_<estágio>.svg  Ícones das badges (6 badges × 4 estágios)
   instructions/instructionN.jpg  Imagens dos carrosséis (1–10 Master Vault, 11–18 cadastro)
 specs/                       Specs de features e este documento
 tool/gen_stat_icons.py       Gera os SVGs de assets/icons/stats
+tool/gen_badge_icons.py      Gera os SVGs de assets/icons/badges
 ```
 
 Não existe camada de modelo: decks e usuários circulam como `Map<dynamic, dynamic>`. Não há gerência de estado: só `StatefulWidget` + `setState`.
@@ -95,8 +101,8 @@ Não existe camada de modelo: decks e usuários circulam como `Map<dynamic, dyna
 | `/login` | `LoginPage` | Rota inicial quando não há usuário logado |
 | `/complete-profile` | `CompleteProfilePage` | Completar cadastro de quem entrou com Google sem `users/{email}` (nome, API Key, idioma, "Sair"). Rota inicial se há usuário logado sem documento (decidido em `main.dart`) |
 | `/register` | `RegisterPage` | Carrossel explica como obter a API Key da DoK |
-| `/user` | `UserPage` | Rota inicial quando há usuário logado. Perfil + "Meus decks" + botões de scanner, sincronizar com a DoK e busca. Sem decks, mostra o estado vazio (sincronizar ou escanear QR) |
-| `/home` | `HomePage` | Decks globais, sem `AppBar` (cabeçalho com título, subtítulo e busca sobre `CustomBackground`), janela deslizante de 60 decks (3 páginas de 20), `CardWidget.extent` fixo |
+| `/user` | `UserPage` | Rota inicial quando há usuário logado. Perfil com a badge em exposição + "Meus decks" + botões de scanner, sincronizar com a DoK e busca. Sem decks, mostra o estado vazio (sincronizar ou escanear QR) |
+| `/home` | `HomePage` | Decks globais, sem `AppBar` (cabeçalho com título, subtítulo e busca sobre `CustomBackground`), janela deslizante de 60 decks (3 páginas de 20), `CardWidget.extent` fixo. A lupa abre `/search` |
 | `/settings` | `SettingsPage` | Idioma, "Enviar feedback", "Feedbacks recebidos" (só admin, com selo de novos) e link para About |
 | `/about` | `AboutPage` | Localizada (pt-BR, en, es) |
 | `/edituser` | `EditUserPage` | Foto, sincronização com a DoK, troca de senha, logout, exclusão de conta, nome/API Key |
@@ -104,6 +110,9 @@ Não existe camada de modelo: decks e usuários circulam como `Map<dynamic, dyna
 | `/mastervault` | `MasterVault` | Recebe o ID (String) como argumento e abre keyforgegame.com |
 | `/deck` | `DeckPage` | Recebe `{"id": vaulId}` e lê o deck do Firestore. No fim, botão "Abrir na DoK" |
 | `/sync-select` | `SyncSelectPage` | Seleção dos decks da DoK a trazer na sincronização (spec 08). Recebe a lista `pending` como argumento e devolve a lista escolhida via `pop`. Sem navbar |
+| `/player` | `PlayerPage` | Perfil público de outro jogador (spec 09). Recebe `{"uid"}`. Sem navbar |
+| `/search` | `SearchPage` | Busca com seletor Contas/Decks (spec 09). Sem navbar |
+| `/badges` | `BadgesPage` | Badges e progresso. Recebe `{"uid","name","deckCount","sasTop5","featured"}`; no próprio perfil, permite escolher a badge em exposição. Sem navbar |
 | `/feedback` | `FeedbackPage` | Envio de feedback (spec 06). Sem navbar |
 | `/admin/feedbacks` | `AdminFeedbacksPage` | Lista paginada com filtros Todos/Novos/Lidos. Só admin: quem não é volta para `/settings`. Sem navbar |
 | `/admin/feedback` | `AdminFeedbackDetailPage` | Recebe `{"id": docId}`. Só admin. Sem navbar |
@@ -125,9 +134,12 @@ A navbar (`ForgebaseCrystalNavigationBar`) tem 3 abas, nesta ordem: `home`, `use
 | `CategoryBadge` (`admin_feedbacks.dart`) | Selo colorido da categoria do feedback |
 | `ForgebaseActionIconButton` | Botão de ícone roxo (`#8A109F`) |
 | `runDoKSync` (`dok_sync.dart`) | Fluxo único de sincronização com a DoK (progresso, erros, resumo, seleção e importação). Usado por `/user` e `/edituser` |
+| `ProfileHeader` / `ProfileAvatar` (`profile_header.dart`) | Cabeçalho de `/user` e `/player` (avatar, nome, decks e badge em exposição). O avatar também aparece na busca e no dono do deck |
+| `FeaturedBadge` / `BadgeIcon` | Badge em exposição e ícone SVG de uma badge em um estágio |
+| `DashedBorderPainter` | Borda tracejada dos estados vazios |
 | `ButtonNoOutline` | Botão transparente de largura total |
 | `PasswordField` | Campo de senha com botão para mostrar/ocultar |
-| `SearchHelper` (`search_dialog.dart`) | Diálogo de busca por nome com debounce de 500 ms |
+| `SearchHelper` (`search_dialog.dart`) | Diálogo de busca (em `/user` e `/player`) por nome com debounce de 500 ms |
 
 ---
 
@@ -144,6 +156,21 @@ A navbar (`ForgebaseCrystalNavigationBar`) tem 3 abas, nesta ordem: `home`, `use
 | `is_admin` | bool (opcional) | `true` para a equipe. Gravado **só pelo console do Firebase**; o app e as regras nunca deixam o usuário criar ou alterar. Sem o campo, não é admin |
 
 O nome de exibição fica no `displayName` do Firebase Auth, e não no documento.
+
+### `profiles/{uid}`
+
+Parte pública do usuário (spec 09). **Nunca inclua e-mail ou API Key aqui.**
+
+| Campo | Tipo | Descrição |
+|---|---|---|
+| `name` | string | `displayName` (até 100 caracteres) |
+| `name_search` | lista de string | Prefixos normalizados para a busca (até 20 caracteres cada, 200 itens) |
+| `thumb` | string | Foto 128×128 em PNG/base64 (até 90.000 caracteres) ou `''` |
+| `featured_badge` | string | Badge escolhida para exposição ou `''`. Guarda a escolha, nunca o estágio |
+| `deck_count`, `sas_top5` | número | Só para a lista da busca; o perfil recalcula pelos decks |
+| `updated_at` | timestamp | `serverTimestamp()` |
+
+Criado e atualizado por `syncProfile` (cadastro, abertura de `/user`, troca de nome ou foto e fim da sincronização com a DoK). Contas antigas só aparecem na busca depois de abrir a versão com a spec 09.
 
 ### `feedbacks/{id automático}`
 
@@ -178,6 +205,7 @@ Gerado por `DoKApi.deckParse` mais o campo `user_email`:
 | `housesNames` | `housesAndCards[].house` | Lista de 3 nomes de casa |
 | `lastSasUpdate` | `lastSasUpdate` | Usado para saber se o deck precisa ser atualizado |
 | `owner_name` | (app) | `displayName` do dono no momento da gravação. `''` em deck abandonado. É atualizado por `syncOwnerName` (ao abrir "Meus decks" e ao trocar o nome) |
+| `owner_uid` | (app) | `uid` do dono, que liga o deck ao perfil público. `''` em deck abandonado. Ausente em decks antigos até o dono abrir `/user` (`syncOwnerName`) |
 | `user_email` | (app) | Dono do deck. `''` = deck **abandonado** (o dono excluiu a conta), que qualquer usuário pode reivindicar |
 
 Campos ausentes na resposta viram `0`. A falta de `housesAndCards` lança `FormatException`.
@@ -191,7 +219,8 @@ Campos ausentes na resposta viram `0`. A falta de `housesAndCards` lança `Forma
 | Caminho | Regra atual |
 |---|---|
 | `users/{userEmail}` | Leitura pelo dono (`request.auth.token.email == userEmail`) ou por admin (`is_admin`, para mostrar a foto do autor de um feedback; o documento inteiro, inclusive `api_key`, fica legível para admins). Exclusão só pelo dono. Criação e atualização só pelo dono, com os campos restritos a `user`, `api_key`, `user_image`, `language` e `is_admin`; `user` precisa ser o e-mail do dono e não pode mudar, e `is_admin` não pode ser criado nem alterado pelo app |
-| `decks/{deckId}` | Leitura para qualquer usuário autenticado (ranking global). Criação só com `user_email` igual ao e-mail do usuário e `vaulId` igual ao ID do documento. Atualização com `vaulId` inalterado e: o dono mantém ou abandona o deck (`user_email` vira `''`), ou qualquer usuário reivindica um deck abandonado (`user_email == ''`) para si. Exclusão negada |
+| `decks/{deckId}` | Leitura para qualquer usuário autenticado (ranking global). Criação só com `user_email` igual ao e-mail do usuário e `vaulId` igual ao ID do documento. Atualização com `vaulId` inalterado e: o dono mantém ou abandona o deck (`user_email` vira `''`), ou qualquer usuário reivindica um deck abandonado (`user_email == ''`) para si. Exclusão negada. `owner_uid`, se enviado, só pode ser o `uid` de quem grava, `''` ou o valor anterior |
+| `profiles/{uid}` | Leitura para qualquer usuário autenticado. Criação, atualização e exclusão só pelo dono, com campos exatos e limites de tamanho |
 | `feedbacks/{id}` | Criação por qualquer usuário autenticado, com campos exatos, `user_email` igual ao do token, categoria, idioma e `status: 'new'` válidos, mensagem de 10 a 1000 caracteres e `created_at == request.time`. Leitura só para admin (`isAdmin()`, via `get` em `users/{email}.is_admin`). Atualização só de `status` (`new` \| `read`), só admin. Exclusão negada |
 | Qualquer outro caminho | Negado |
 
@@ -222,10 +251,11 @@ Campos ausentes na resposta viram `0`. A falta de `housesAndCards` lança `Forma
 2. **Login**: Auth → lê `language` → `setLocale` → `/home`. "Esqueci a senha" usa `sendPasswordResetEmail`. **Login com Google** (`google_sign_in` 7.x, `signInWithGoogle`): se `users/{email}` existe, aplica o idioma e vai a `/home`; senão vai a `/complete-profile` (`completeProfile` valida a API Key como no cadastro e cria o documento). Contas só Google reautenticam com Google ao excluir a conta e não têm troca de senha. Exige SHA-1/SHA-256 no Firebase e `google-services.json` com `oauth_client`.
 3. **Adicionar deck por QR/ID**: `/camera` lê o QR (últimos 17 caracteres sem hífen) ou recebe o ID digitado → `/mastervault` com o ID → o usuário copia o ID, busca o deck na WebView do Master Vault e toca em salvar → o app pega os **últimos 36 caracteres da URL atual** como UUID → `saveDeck` → DoK `v3/decks` (se a DoK não conhece o deck, ele é importado pelo `POST /api/decks/{id}/import` e o `GET` é refeito; ID inexistente mostra `DECK_NOT_ON_DOK`) → Firestore → `/user`.
 4. **Sincronizar com a DoK** (botão em `/user`, estado vazio de `/user` e botão em `/edituser`, via `runDoKSync`): em duas etapas. 1) `syncDoK` chama `importDoKDecks` (qualquer falha vira `status` 0 ou o HTTP da DoK) e, para cada deck (blocos de 10 em paralelo), lê `decks/{vaulId}`: atualiza se for do usuário e `_needsUpdate` (campos de SAS/estatísticas mudaram, falta `owner_name` ou alguma carta não tem `rarity`), ignora se tiver outro dono, e **não grava** decks inexistentes ou abandonados: vão para `pending` (com `abandoned: true` quando for o caso). Devolve um `DeckSyncResult` (updated, unchanged, failed, ownedByOthers, pending). 2) O diálogo de resumo pergunta se o usuário quer trazer os pendentes (**Trazer todos**, **Selecionar decks** em `/sync-select` ou **Agora não**); `importSelectedDecks` relê cada deck, reaplica as regras de posse e grava (`DeckImportResult`: added, claimed, failed, ownedByOthers). Erros por status (401, 429, 0, outro) viram SnackBar.
-5. **Decks globais** (`/home`): `orderBy` em `sas | name | aerc | synergy`, crescente ou decrescente. Janela deslizante de no máximo 60 decks: `startAfterDocument(lastDoc).limit(20)` para baixo e `endBeforeDocument(firstDoc).limitToLast(20)` para cima, a ~600 px da borda, com `jumpTo` compensando os 20 itens removidos/inseridos (card de altura fixa). **Com busca ativa, carrega a coleção inteira** e filtra pelo nome no cliente.
+5. **Decks globais** (`/home`): `orderBy` em `sas | name | aerc | synergy`, crescente ou decrescente. Janela deslizante de no máximo 60 decks: `startAfterDocument(lastDoc).limit(20)` para baixo e `endBeforeDocument(firstDoc).limitToLast(20)` para cima, a ~600 px da borda, com `jumpTo` compensando os 20 itens removidos/inseridos (card de altura fixa). A busca fica em `/search`.
 6. **Meus decks** (`/user`): stream em `decks where user_email == email`, com ordenação e busca feitas no cliente.
 7. **Idioma** (`/settings`): grava em `users.language` e aplica com `setLocale`. Se der erro, volta ao idioma anterior.
 8. **Feedback** (`/feedback`): categoria + mensagem (10 a 1000 caracteres) gravadas em `feedbacks`, com limite de 60 s entre envios no cliente. Admins (`is_admin`) veem "Feedbacks recebidos" em `/settings`, listam por filtro (paginação de 20) e abrem o detalhe para marcar como lido/novo, copiar o e-mail e responder por `mailto:`.
+9. **Busca e perfil público**: em `/search`, Contas consulta `profiles` por `name_search arrayContains` (limite de 20) e Decks carrega a coleção inteira uma vez por abertura da tela, filtrando no cliente. O perfil também abre pelo nome do dono em `/deck`. As badges são calculadas a partir dos decks.
 
 ---
 
@@ -239,7 +269,7 @@ Campos ausentes na resposta viram `0`. A falta de `housesAndCards` lança `Forma
 
 ### Textos e i18n
 - **Toda string visível passa por `translate('SECAO.CHAVE')`**, e a chave precisa existir nos **três** arquivos (`pt-BR`, `en`, `es`). Os arquivos JSON têm BOM UTF-8: mantenha.
-- Seções de chave atuais: `COMMON, AUTH, REGISTER, HOME, USER, EDIT_USER, SCANNER, DECK, MASTER_VAULT, FIREBASE, LANGUAGES, ABOUT, SETTINGS, FEEDBACK, NAV`. Prefira reaproveitar uma seção antes de criar outra.
+- Seções de chave atuais: `COMMON, AUTH, REGISTER, HOME, USER, EDIT_USER, SCANNER, DECK, MASTER_VAULT, FIREBASE, LANGUAGES, ABOUT, SETTINGS, FEEDBACK, NAV, BADGES, SEARCH, PLAYER`. Prefira reaproveitar uma seção antes de criar outra.
 - Interpolação: `namedArgs` com `{nome}` no JSON.
 - Idioma novo: adicionar em `main.dart` (`supportedLocales`), em `language.dart` (as duas tabelas), nos itens de idioma das telas Settings/EditUser e criar o JSON.
 
@@ -269,19 +299,20 @@ Registrados para que nenhuma implementação piore estes pontos sem perceber. Co
 | 1 | API Key da DoK salva em texto puro no Firestore | `users.api_key` |
 | 2 | Resolvido em `fix/FirestoreRules`: ver specs/01-firestore-security-rules.md | `firestore.rules` |
 | 3 | Foto de perfil em base64 dentro do documento (limite de 1 MiB do Firestore) | `uploadUserImage` |
-| 4 | Busca global carrega a coleção `decks` inteira, sem `limit` (a janela deslizante não se aplica à busca) | `home.dart` |
+| 4 | Busca global carrega a coleção `decks` inteira, sem `limit` (uma vez por abertura de `/search`) | `search.dart` |
 | 5 | O ID do deck no Master Vault é extraído dos últimos 36 caracteres da URL (frágil se a URL mudar) | `mastervault.dart` |
 | 6 | O QR code é interpretado como "últimos 17 caracteres sem hífen" | `idscanner.dart` |
 | 7 | A validação da API Key depende de um deck fixo continuar existindo na DoK | `_auth_services.dart`, `_firebase_collections.dart` |
 | 8 | Resolvido na spec 03: o percentil usa `formatStat` e `topPercent` | `deck.dart` |
 | 9 | Resolvido na spec 06: "Settings" e "About Us" agora são traduzidos (seção `SETTINGS`) | `settings.dart` |
-| 10 | Chains com valor fixo `0` (planejado, não remover). Login com Google implementado na spec 07 | `login.dart`, `user.dart` |
+| 10 | Resolvido nas specs 07 (login com Google) e 09 (Chains deu lugar à badge em exposição) | `login.dart`, `user.dart` |
 | 11 | Mistura de `pushNamed` e `pushReplacementNamed` entre as abas (a pilha de telas cresce) | telas com navbar |
 | 12 | `applicationId` ainda é `com.example.forgebase`; `pubspec.yaml` mantém a descrição padrão | Android / pubspec |
 | 13 | Nomes com erro de digitação mantidos por compatibilidade: `FirebaseColletion`, `vaulId` | utils |
 | 14 | Sem camada de modelo tipado, decks circulam como `Map` | geral |
 | 15 | Decks antigos não têm os campos novos das cartas nem `owner_name` (o nome é preenchido por `syncOwnerName`). A sincronização com a DoK também regrava esses decks (via `_needsUpdate`). O botão **Reconstruir** (só o dono) regrava o deck inteiro a partir da DoK e é a forma de atualizá-los | `deck.dart`, `rebuildDeck` |
 | 16 | Dependência de endpoint interno da DoK para importar decks: `POST /api/decks/{id}/import` não faz parte da `public-api`, não tem contrato e pode mudar sem aviso. Se falhar, o cadastro de deck novo mostra `DECK_NOT_ON_DOK` | `dok_api.dart` (`importDeck`) |
+| 17 | `test/widget_test.dart` falha por falta do mock de `shared_preferences` (já falhava antes da spec 09) | `test/widget_test.dart` |
 
 ---
 
@@ -289,11 +320,16 @@ Registrados para que nenhuma implementação piore estes pontos sem perceber. Co
 
 ### Decididas (2026-12-04)
 - Plataforma atual: Android. Windows planejado.
-- Challonge, Chains, login com Google e integração com a GAS estão no roadmap: não remover os pontos de entrada.
+- Login com Google e integração com a GAS estão no roadmap: não remover os pontos de entrada. (Challonge e Chains: ver as decisões de 2026-12-14.)
 - Regras do Firestore versionadas em `firestore.rules`. Ainda não há índices compostos.
 - DoK: sem limite global de requisições; alguns endpoints limitam por API Key.
 - O modelo de README de feature é o `.github/pull_request_template.md`.
 - Regra de `decks` endurecida (débito 2): criação só com `user_email` do próprio usuário, atualização só pelo dono ou para reivindicar deck abandonado, exclusão negada. Ver [01-firestore-security-rules.md](01-firestore-security-rules.md).
+
+### Decididas (2026-12-14, spec 09)
+- Torneios terão implementação própria no ForgeBase. A API do Challonge não será usada (não lista torneios em que o jogador só participou e o plano grátis tem 500 requisições por mês). O link na página About continua.
+- O contador Chains do perfil foi aposentado e deu lugar à badge em exposição. O termo do jogo continua no glossário.
+- Perfis são públicos para qualquer usuário logado, sem opção de perfil privado.
 
 ### Em aberto
 Nenhuma no momento.

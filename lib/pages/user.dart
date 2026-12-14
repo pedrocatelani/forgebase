@@ -6,11 +6,15 @@ import 'package:flutter/services.dart';
 import 'package:forgebase/components/background.dart';
 import 'package:forgebase/components/card.dart';
 import 'package:forgebase/components/crystal_nav_bar.dart';
+import 'package:forgebase/components/dashed_border.dart';
 import 'package:forgebase/components/dok_sync.dart';
 import 'package:forgebase/components/forgebase_action_icon_button.dart';
+import 'package:forgebase/components/profile_header.dart';
 import 'package:forgebase/components/sort_bar.dart';
 import 'package:forgebase/utils/_firebase_collections.dart';
+import 'package:forgebase/utils/badges.dart';
 import 'package:forgebase/utils/deck_format.dart';
+import 'package:forgebase/utils/navigation.dart';
 import 'package:forgebase/utils/translate.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -27,17 +31,18 @@ class UserPage extends StatefulWidget {
 
 class _UserPageState extends State<UserPage> {
   static const _accent = Color(0xFFB692F6);
-  static const _border = Color(0xFF3E3A4E);
-  static const _shadow = Color(0xFF15121C);
 
   final FirebaseColletion database = FirebaseColletion();
   final User? user = FirebaseAuth.instance.currentUser;
 
   String? orderBy = 'sas';
   bool desc = true;
-  Stream? stream;
-  String? decksQnt;
-  StreamSubscription? decksCounter;
+  Stream<QuerySnapshot<Map<String, dynamic>>>? stream;
+  BadgeStats _stats = const BadgeStats(deckCount: 0, sasTop5: 0);
+  bool _decksLoaded = false;
+  String _featuredId = '';
+  StreamSubscription<QuerySnapshot<Map<String, dynamic>>>? decksCounter;
+  StreamSubscription<PublicProfile?>? _profileSub;
   Uint8List? _imageBytes;
   bool _ownerNameSynced = false;
   bool _isSyncing = false;
@@ -58,27 +63,42 @@ class _UserPageState extends State<UserPage> {
         FirebaseFirestore.instance
             .collection('decks')
             .where('user_email', isEqualTo: user!.email)
-            .snapshots();
+            .snapshots(includeMetadataChanges: true);
 
     decksCounter = stream!.listen((snapshot) {
-      decksQnt = snapshot.docs.length.toString();
-      if (!_ownerNameSynced) {
+      if (!mounted) return;
+      setState(() {
+        _decksLoaded = true;
+        _stats = BadgeStats.fromDecks(snapshot.docs.map((doc) => doc.data()));
+      });
+      if (!_ownerNameSynced && !snapshot.metadata.isFromCache) {
         _ownerNameSynced = true;
+        final name = user!.displayName ?? '';
         database
-            .syncOwnerName(
-              user!.email!,
-              user!.displayName ?? '',
-              docs: snapshot.docs,
-            )
+            .syncOwnerName(user!.email!, name, docs: snapshot.docs)
+            .catchError((_) {});
+        database
+            .syncProfile(name: name, docs: snapshot.docs)
             .catchError((_) {});
       }
     });
+
+    _profileSub = database
+        .profileStream(user!.uid)
+        .listen(
+          (profile) {
+            if (!mounted) return;
+            setState(() => _featuredId = profile?.featuredId ?? '');
+          },
+          onError: (_) {},
+        );
   }
 
   @override
   void dispose() {
     searchHelper.dispose();
     decksCounter?.cancel();
+    _profileSub?.cancel();
     super.dispose();
   }
 
@@ -103,96 +123,13 @@ class _UserPageState extends State<UserPage> {
         });
       },
     );
-  }
-
-  String get _initials {
-    final parts =
-        (user?.displayName ?? '')
-            .trim()
-            .split(RegExp(r'\s+'))
-            .where((p) => p.isNotEmpty)
-            .toList();
-    if (parts.isEmpty) return '?';
-    return parts.take(2).map((p) => p[0].toUpperCase()).join();
-  }
-
-  Widget _avatar() {
-    return Container(
-      width: 100,
-      height: 100,
-      padding: const EdgeInsets.all(3),
-      decoration: const BoxDecoration(
-        shape: BoxShape.circle,
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0xFFF7C548), _accent, Color(0xFF5A3BA8)],
-        ),
-        boxShadow: [BoxShadow(color: _shadow, offset: Offset(0, 5))],
-      ),
-      child: Container(
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          color: DeckColors.surface,
-          border: Border.all(color: DeckColors.ink, width: 2),
-          image:
-              _imageBytes != null
-                  ? DecorationImage(
-                    image: MemoryImage(_imageBytes!),
-                    fit: BoxFit.cover,
-                  )
-                  : null,
-        ),
-        alignment: Alignment.center,
-        child:
-            _imageBytes == null
-                ? Text(
-                  _initials,
-                  style: GoogleFonts.cinzel(
-                    fontSize: 34,
-                    fontWeight: FontWeight.bold,
-                    color: DeckColors.textTitle,
-                  ),
-                )
-                : null,
-      ),
-    );
-  }
-
-  Widget _counter(
-    String value,
-    String labelKey,
-    IconData icon,
-    Color valueColor,
-  ) {
-    return Column(
-      children: [
-        Text(
-          value,
-          style: GoogleFonts.cinzel(
-            fontSize: 22,
-            fontWeight: FontWeight.bold,
-            color: valueColor,
-          ),
-        ),
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          spacing: 4,
-          children: [
-            Icon(icon, size: 14, color: DeckColors.textMuted),
-            Text(
-              translate(labelKey),
-              style: const TextStyle(fontSize: 13, color: DeckColors.textMuted),
-            ),
-          ],
-        ),
-      ],
-    );
+    if (!mounted) return;
+    database.syncProfile().catchError((_) {});
   }
 
   Widget _emptyState() {
     return CustomPaint(
-      painter: _DashedBorderPainter(),
+      painter: DashedBorderPainter(),
       child: Container(
         width: double.infinity,
         padding: const EdgeInsets.fromLTRB(22, 20, 22, 18),
@@ -308,30 +245,31 @@ class _UserPageState extends State<UserPage> {
                   spacing: 16,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Center(child: _avatar()),
-                    Center(
-                      child: Text(
-                        user?.displayName ?? '',
-                        textAlign: TextAlign.center,
-                        style: GoogleFonts.cinzel(
-                          fontSize: 21,
-                          fontWeight: FontWeight.bold,
-                          color: DeckColors.textTitle,
-                        ),
-                      ),
-                    ),
-                    Center(
-                      child: ElevatedButton.icon(
+                    ProfileHeader(
+                      name: user?.displayName ?? '',
+                      image: _imageBytes,
+                      stats: _stats,
+                      featured: featuredBadge(_stats, _featuredId),
+                      isOwner: _decksLoaded,
+                      onBadgeTap:
+                          () => openBadges(
+                            context,
+                            uid: user!.uid,
+                            name: user?.displayName ?? '',
+                            stats: _stats,
+                            featured: featuredBadge(_stats, _featuredId),
+                          ),
+                      action: ElevatedButton.icon(
                         onPressed:
                             () => Navigator.pushReplacementNamed(
                               context,
                               '/edituser',
                             ),
                         style: ElevatedButton.styleFrom(
-                          minimumSize: const Size(0, 40),
+                          minimumSize: const Size(0, 44),
                           backgroundColor: const Color(0xFF39364B),
                           shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(20),
+                            borderRadius: BorderRadius.circular(22),
                           ),
                         ),
                         icon: const Icon(
@@ -347,24 +285,6 @@ class _UserPageState extends State<UserPage> {
                           ),
                         ),
                       ),
-                    ),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceAround,
-                      children: [
-                        _counter(
-                          decksQnt ?? '0',
-                          'USER.DECKS',
-                          Icons.style_outlined,
-                          const Color(0xFFFFB800),
-                        ),
-                        Container(width: 1, height: 36, color: _border),
-                        _counter(
-                          '0',
-                          'USER.CHAINS',
-                          Icons.link,
-                          DeckColors.textPrimary,
-                        ),
-                      ],
                     ),
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -570,31 +490,4 @@ class _EmptyIllustration extends StatelessWidget {
       ),
     );
   }
-}
-
-class _DashedBorderPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final rrect = RRect.fromRectAndRadius(
-      Offset.zero & size,
-      const Radius.circular(18),
-    );
-    canvas.drawRRect(rrect, Paint()..color = const Color(0x8C2A2930));
-
-    final paint =
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 2
-          ..color = const Color(0xFF4A4560);
-    for (final metric in (Path()..addRRect(rrect)).computeMetrics()) {
-      var distance = 0.0;
-      while (distance < metric.length) {
-        canvas.drawPath(metric.extractPath(distance, distance + 8), paint);
-        distance += 14;
-      }
-    }
-  }
-
-  @override
-  bool shouldRepaint(_DashedBorderPainter old) => false;
 }
