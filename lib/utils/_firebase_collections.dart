@@ -1,11 +1,16 @@
 import 'dart:convert';
+import 'dart:math';
 import 'dart:typed_data';
+import 'dart:ui' as ui;
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
+import 'package:forgebase/utils/badges.dart';
 import 'package:forgebase/utils/dok_api.dart';
 import 'package:forgebase/utils/language.dart';
+import 'package:forgebase/utils/search_text.dart';
 import 'package:forgebase/utils/translate.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -109,6 +114,7 @@ class FirebaseColletion {
     deckData['user_email'] = userEmail;
     deckData['owner_name'] =
         FirebaseAuth.instance.currentUser?.displayName ?? '';
+    deckData['owner_uid'] = FirebaseAuth.instance.currentUser?.uid ?? '';
 
     await _db.collection('decks').doc(deckId).set(deckData);
   }
@@ -129,6 +135,9 @@ class FirebaseColletion {
           await _db.collection('users').doc(userEmail).update({
             'user_image': base64Image,
           });
+          try {
+            await syncProfile();
+          } catch (_) {}
         }
       } else {
         _showSnackBar(context, translate('FIREBASE.IMAGE_TOO_LARGE'));
@@ -157,6 +166,7 @@ class FirebaseColletion {
       await decksReference.doc(doc.id).update({
         'user_email': '',
         'owner_name': '',
+        'owner_uid': '',
       });
     }
   }
@@ -173,15 +183,156 @@ class FirebaseColletion {
                 .get())
             .docs;
 
-    final batch = _db.batch();
-    var changes = 0;
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    final changes =
+        <DocumentReference<Map<String, dynamic>>, Map<String, Object>>{};
     for (final doc in docs) {
-      if (doc.data()['owner_name'] != name) {
-        batch.update(doc.reference, {'owner_name': name});
-        changes++;
-      }
+      final data = doc.data();
+      final update = <String, Object>{};
+      if (data['owner_name'] != name) update['owner_name'] = name;
+      if (uid != null && data['owner_uid'] != uid) update['owner_uid'] = uid;
+      if (update.isNotEmpty) changes[doc.reference] = update;
     }
-    if (changes > 0) await batch.commit();
+
+    final entries = changes.entries.toList();
+    for (var i = 0; i < entries.length; i += 400) {
+      final batch = _db.batch();
+      for (final entry in entries.skip(i).take(400)) {
+        batch.update(entry.key, entry.value);
+      }
+      await batch.commit();
+    }
+  }
+
+  Future<String> _buildThumb(Uint8List? bytes) async {
+    if (bytes == null || bytes.isEmpty) return '';
+    try {
+      final codec = await ui.instantiateImageCodec(bytes);
+      final frame = await codec.getNextFrame();
+      codec.dispose();
+      final source = frame.image;
+      final side = min(source.width, source.height).toDouble();
+      final recorder = ui.PictureRecorder();
+      ui.Canvas(recorder).drawImageRect(
+        source,
+        Rect.fromLTWH(
+          (source.width - side) / 2,
+          (source.height - side) / 2,
+          side,
+          side,
+        ),
+        const Rect.fromLTWH(0, 0, 128, 128),
+        Paint()..filterQuality = FilterQuality.medium,
+      );
+      source.dispose();
+      final picture = recorder.endRecording();
+      final thumb = await picture.toImage(128, 128);
+      picture.dispose();
+      final data = await thumb.toByteData(format: ui.ImageByteFormat.png);
+      thumb.dispose();
+      if (data == null) return '';
+      final encoded = base64Encode(data.buffer.asUint8List());
+      return encoded.length > 90000 ? '' : encoded;
+    } catch (_) {
+      return '';
+    }
+  }
+
+  Future<void> syncProfile({
+    String? name,
+    List<QueryDocumentSnapshot<Map<String, dynamic>>>? docs,
+  }) async {
+    final user = FirebaseAuth.instance.currentUser;
+    final email = user?.email;
+    if (user == null || email == null) return;
+
+    docs ??=
+        (await _db
+                .collection('decks')
+                .where('user_email', isEqualTo: email)
+                .get(const GetOptions(source: Source.server)))
+            .docs;
+
+    final profileName = (name ?? user.displayName ?? '').trim();
+    final stats = BadgeStats.fromDecks(docs.map((doc) => doc.data()));
+    final nameSearch = searchPrefixes(profileName);
+    final data = <String, dynamic>{
+      'name':
+          profileName.length > 100
+              ? profileName.substring(0, 100)
+              : profileName,
+      'name_search': nameSearch,
+      'thumb': await _buildThumb(await getUserImage(email)),
+      'deck_count': stats.deckCount,
+      'sas_top5': stats.sasTop5,
+    };
+
+    final reference = _db.collection('profiles').doc(user.uid);
+    final existing = (await reference.get()).data();
+    if (existing != null) {
+      final changed =
+          existing['name'] != data['name'] ||
+          !listEquals(
+            List<String>.from(existing['name_search'] ?? const []),
+            nameSearch,
+          ) ||
+          existing['thumb'] != data['thumb'] ||
+          existing['deck_count'] != data['deck_count'] ||
+          existing['sas_top5'] != data['sas_top5'];
+      if (!changed) return;
+    } else {
+      data['featured_badge'] = '';
+    }
+
+    data['updated_at'] = FieldValue.serverTimestamp();
+    await reference.set(data, SetOptions(merge: true));
+  }
+
+  Future<void> setFeaturedBadge(String badgeId) async {
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    if (uid == null) return;
+    final reference = _db.collection('profiles').doc(uid);
+    if (!(await reference.get()).exists) await syncProfile();
+    await reference.update({
+      'featured_badge': badgeId,
+      'updated_at': FieldValue.serverTimestamp(),
+    });
+  }
+
+  Future<void> deleteProfile() async {
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    if (uid == null) return;
+    await _db.collection('profiles').doc(uid).delete();
+  }
+
+  Stream<PublicProfile?> profileStream(String uid) {
+    return _db.collection('profiles').doc(uid).snapshots().map((snapshot) {
+      final data = snapshot.data();
+      return data == null ? null : PublicProfile.fromMap(uid, data);
+    });
+  }
+
+  Future<PublicProfile?> getProfile(String uid) async {
+    final snapshot = await _db.collection('profiles').doc(uid).get();
+    final data = snapshot.data();
+    return data == null ? null : PublicProfile.fromMap(uid, data);
+  }
+
+  Future<List<PublicProfile>> searchProfiles(String term) async {
+    final normalized = normalizeSearch(term);
+    if (normalized.isEmpty) return [];
+    final snapshot =
+        await _db
+            .collection('profiles')
+            .where(
+              'name_search',
+              arrayContains: truncateRunes(normalized, maxPrefixLength),
+            )
+            .limit(20)
+            .get();
+    return [
+      for (final doc in snapshot.docs) PublicProfile.fromMap(doc.id, doc.data()),
+    ].where((profile) => matchesSearch(profile.name, normalized)).toList();
   }
 
   Future<bool> rebuildDeck(
@@ -294,6 +445,7 @@ class FirebaseColletion {
           await _db.collection('decks').doc(dokiD).update({
             'user_email': userEmail,
             'owner_name': FirebaseAuth.instance.currentUser?.displayName ?? '',
+            'owner_uid': FirebaseAuth.instance.currentUser?.uid ?? '',
           });
           if (!context.mounted) return true;
           _showSnackBar(context, translate('FIREBASE.ABANDONED_DECK_FOUND'));
@@ -451,6 +603,47 @@ class FirebaseColletion {
 
     return result;
   }
+}
+
+class PublicProfile {
+  PublicProfile({
+    required this.uid,
+    required this.name,
+    required this.thumb,
+    required this.featuredId,
+    required this.deckCount,
+    required this.sasTop5,
+  });
+
+  factory PublicProfile.fromMap(String uid, Map<String, dynamic> data) {
+    Uint8List? thumb;
+    final encoded = data['thumb'];
+    if (encoded is String && encoded.isNotEmpty) {
+      try {
+        thumb = base64Decode(encoded);
+      } on FormatException {
+        thumb = null;
+      }
+    }
+    int number(Object? value) => value is num ? value.toInt() : 0;
+    return PublicProfile(
+      uid: uid,
+      name: '${data['name'] ?? ''}',
+      thumb: thumb,
+      featuredId: '${data['featured_badge'] ?? ''}',
+      deckCount: number(data['deck_count']),
+      sasTop5: number(data['sas_top5']),
+    );
+  }
+
+  final String uid;
+  final String name;
+  final Uint8List? thumb;
+  final String featuredId;
+  final int deckCount;
+  final int sasTop5;
+
+  BadgeStats get stats => BadgeStats(deckCount: deckCount, sasTop5: sasTop5);
 }
 
 class DeckSyncResult {

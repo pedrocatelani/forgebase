@@ -76,6 +76,9 @@ class AuthService {
           };
 
           await _database.insertUser(normalizedEmail, data);
+          await _database
+              .syncProfile(name: name, docs: const [])
+              .catchError((_) {});
 
           // ignore: use_build_context_synchronously
           Navigator.pushReplacementNamed(context, "/home");
@@ -193,6 +196,12 @@ class AuthService {
         'user_image': '',
         'language': normalizeLanguageCode(language),
       });
+      await _database
+          .syncProfile(
+            name: displayName.isNotEmpty ? displayName : null,
+            docs: const [],
+          )
+          .catchError((_) {});
 
       if (!context.mounted) return true;
       await context.setLocale(
@@ -232,6 +241,7 @@ class AuthService {
               ? await _googleCredential()
               : EmailAuthProvider.credential(email: email, password: password);
       await _auth.currentUser?.reauthenticateWithCredential(credential);
+      await _database.deleteProfile();
       await _database.unlinkDecksUser(email);
       await _database.deleteUserDocument(email);
       await _auth.currentUser?.delete();
@@ -263,6 +273,7 @@ class AuthService {
     if (userName != _auth.currentUser?.displayName) {
       await _auth.currentUser?.updateDisplayName(userName);
       await _database.syncOwnerName(userEmail, userName);
+      await _database.syncProfile(name: userName).catchError((_) {});
       final snackBar = SnackBar(content: Text(translate('AUTH.UPDATED_NAME')));
       // ignore: use_build_context_synchronously
       ScaffoldMessenger.of(context).showSnackBar(snackBar);

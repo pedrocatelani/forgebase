@@ -15,6 +15,29 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/users/$(authEmail())).data.get('is_admin', false) == true;
     }
 
+    function validProfile() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['name', 'name_search', 'thumb', 'featured_badge', 'deck_count', 'sas_top5', 'updated_at'])
+        && d.keys().hasAll(['name', 'name_search', 'thumb', 'featured_badge', 'deck_count', 'sas_top5', 'updated_at'])
+        && d.name is string && d.name.size() <= 100
+        && d.name_search is list && d.name_search.size() <= 200
+        && d.thumb is string && d.thumb.size() <= 90000
+        && d.featured_badge in ['decks', 'sas', 'tournament', 'gas', 'trades', 'sales', '']
+        && d.deck_count is number && d.deck_count >= 0
+        && d.sas_top5 is number && d.sas_top5 >= 0
+        && d.updated_at == request.time;
+    }
+
+    match /profiles/{profileUid} {
+      allow read: if signedIn();
+
+      allow create, update: if signedIn()
+        && request.auth.uid == profileUid
+        && validProfile();
+
+      allow delete: if signedIn() && request.auth.uid == profileUid;
+    }
+
     match /users/{userEmail} {
       allow read: if signedIn() && (authEmail() == userEmail || isAdmin());
       allow delete: if signedIn() && authEmail() == userEmail;
@@ -36,10 +59,15 @@ service cloud.firestore {
 
       allow create: if signedIn()
         && request.resource.data.user_email == authEmail()
-        && request.resource.data.vaulId == deckId;
+        && request.resource.data.vaulId == deckId
+        && request.resource.data.get('owner_uid', '') in ['', request.auth.uid];
 
       allow update: if signedIn()
         && request.resource.data.vaulId == resource.data.vaulId
+        && (
+          request.resource.data.get('owner_uid', '') in ['', request.auth.uid]
+          || request.resource.data.get('owner_uid', '') == resource.data.get('owner_uid', '')
+        )
         && (
           (resource.data.user_email == authEmail()
             && (request.resource.data.user_email == authEmail()

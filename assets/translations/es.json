@@ -54,7 +54,6 @@
     }
   },
   "HOME": {
-    "CLEAR_SEARCH": "Limpiar búsqueda",
     "END_OF_LIST": "¡Fin de la lista!",
     "GLOBAL_DECKS": "Mazos globales",
     "GLOBAL_DECKS_SUBTITLE": "Todos los mazos registrados en ForgeBase",
@@ -66,7 +65,6 @@
     "SELECT_SORTING_METHOD": "Ordenar por: "
   },
   "USER": {
-    "CHAINS": "Cadenas",
     "DECKS": "Mazos",
     "EDIT_PROFILE": "Editar perfil",
     "ERROR": "Error: {error}",
@@ -319,5 +317,70 @@
     "HOME": "Inicio",
     "SETTINGS": "Configuración",
     "USER": "Usuario"
+  },
+  "BADGES": {
+    "TITLE_MINE": "Mis insignias",
+    "TITLE_OTHER": "Insignias de {name}",
+    "NAME": {
+      "DECKS": "Mazos",
+      "SAS": "Top 5 SAS",
+      "TOURNAMENT": "Torneos",
+      "GAS": "GAS",
+      "TRADES": "Intercambios",
+      "SALES": "Ventas"
+    },
+    "DESC": {
+      "DECKS": "Mazos registrados en el perfil.",
+      "SAS": "Suma del SAS de los 5 mejores mazos del perfil.",
+      "TOURNAMENT": "Puntos ganados en torneos.",
+      "GAS": "Suma del GAS de los mazos del perfil.",
+      "TRADES": "Intercambios de mazos confirmados por ambas partes.",
+      "SALES": "Ventas de mazos confirmadas por ambas partes."
+    },
+    "TIER": {
+      "CHAINED": "Encadenado",
+      "UNFORGED": "Sin forjar",
+      "AEMBER": "Æmber",
+      "DARK_AEMBER": "Æmber oscuro"
+    },
+    "A11Y": "Insignia {name}, {tier}",
+    "STAGE_START": "Inicio",
+    "TBD": "Por definir",
+    "COMING_SOON": "Próximamente",
+    "VALUE_DECKS": "Mazos: {count}",
+    "VALUE_SAS": "SAS: {count}",
+    "MISSING": "Faltan {count} para {tier}",
+    "MAX_STAGE": "Última etapa",
+    "EXPOSE": "Mostrar en mi perfil",
+    "EXPOSED": "Se muestra en tu perfil",
+    "EXPOSE_LOCKED": "Alcanza un hito para mostrarla",
+    "EXPOSE_ERROR": "No se pudo mostrar la insignia. Inténtalo de nuevo.",
+    "INVITE": "Alcanza un hito para mostrar una insignia",
+    "OPEN": "Ver insignias",
+    "CHANGE": "Cambiar la insignia destacada"
+  },
+  "SEARCH": {
+    "OPEN": "Buscar cuentas y mazos",
+    "HINT_ACCOUNTS": "Nombre del jugador",
+    "HINT_DECKS": "Nombre del mazo",
+    "TAB_ACCOUNTS": "Cuentas",
+    "TAB_DECKS": "Mazos",
+    "CLEAR": "Borrar búsqueda",
+    "INITIAL_ACCOUNTS": "Escribe el nombre de un jugador para buscar.",
+    "INITIAL_DECKS": "Escribe el nombre de un mazo para buscar.",
+    "EMPTY": "No se encontraron resultados.",
+    "ERROR": "No se pudo buscar. Inténtalo de nuevo.",
+    "RETRY": "Intentar de nuevo",
+    "DECK_COUNT_ONE": "{count} mazo",
+    "DECK_COUNT_OTHER": "{count} mazos"
+  },
+  "PLAYER": {
+    "DECKS_OF": "Mazos de {name}",
+    "SEARCH_DECKS": "Buscar en los mazos de {name}",
+    "NOT_FOUND": "Perfil no encontrado.",
+    "ERROR": "No se pudo cargar el perfil.",
+    "RETRY": "Intentar de nuevo",
+    "NO_DECKS": "Este jugador aún no tiene mazos.",
+    "VIEW_PROFILE": "Ver el perfil de {name}"
   }
 }

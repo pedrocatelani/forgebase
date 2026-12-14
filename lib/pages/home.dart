@@ -5,7 +5,6 @@ import 'package:forgebase/components/crystal_nav_bar.dart';
 import 'package:forgebase/utils/translate.dart';
 import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:forgebase/components/search_dialog.dart';
 import 'package:forgebase/components/sort_bar.dart';
 import 'package:forgebase/utils/deck_format.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -25,7 +24,6 @@ class _HomePageState extends State<HomePage> {
   static const double _loadThreshold = 600;
 
   String orderBy = 'sas';
-  String searchTerm = '';
   bool desc = true;
   final ScrollController _scrollController = ScrollController();
   bool isLoading = false;
@@ -37,7 +35,6 @@ class _HomePageState extends State<HomePage> {
   List<QueryDocumentSnapshot> documents = [];
   DocumentSnapshot? firstDoc;
   DocumentSnapshot? lastDoc;
-  late final SearchHelper searchHelper;
   _SelectedTab _selectedTab = _SelectedTab.home;
 
   void _onTapChange(int index) {
@@ -51,19 +48,12 @@ class _HomePageState extends State<HomePage> {
   @override
   void initState() {
     super.initState();
-    searchHelper = SearchHelper(
-      onSearchChanged: () {
-        setState(() {});
-        _resetAndLoad();
-      },
-    );
     _scrollController.addListener(_scrollListener);
     loadBelow();
   }
 
   @override
   void dispose() {
-    searchHelper.dispose();
     _scrollController.removeListener(_scrollListener);
     _scrollController.dispose();
     super.dispose();
@@ -110,35 +100,15 @@ class _HomePageState extends State<HomePage> {
     final int currentQueryVersion = queryVersion;
 
     try {
-      final String querySearchTerm =
-          searchHelper.searchTerm.trim().toLowerCase();
-      final bool isSearching = querySearchTerm.isNotEmpty;
       Query query = FirebaseFirestore.instance.collection('decks');
 
       query = query.orderBy(orderBy, descending: desc);
 
-      if (!isSearching) {
-        if (lastDoc != null) query = query.startAfterDocument(lastDoc!);
-        query = query.limit(_pageSize);
-      }
+      if (lastDoc != null) query = query.startAfterDocument(lastDoc!);
+      query = query.limit(_pageSize);
 
       QuerySnapshot snapshot = await query.get();
       if (!mounted || currentQueryVersion != queryVersion) return;
-
-      if (isSearching) {
-        final filteredDocs =
-            snapshot.docs.where((doc) {
-              final data = doc.data() as Map<String, dynamic>;
-              final name = (data['name'] ?? '').toString().toLowerCase();
-              return name.contains(querySearchTerm);
-            }).toList();
-
-        setState(() {
-          documents.addAll(filteredDocs);
-          hasMoreBelow = false;
-        });
-        return;
-      }
 
       final hadDocs = documents.isNotEmpty;
       var dropped = 0;
@@ -288,9 +258,9 @@ class _HomePageState extends State<HomePage> {
                           shape: BoxShape.circle,
                         ),
                         child: IconButton(
-                          tooltip: translate('HOME.SEARCH_DECKS'),
+                          tooltip: translate('SEARCH.OPEN'),
                           icon: const Icon(Icons.search),
-                          onPressed: () => searchHelper.openSearch(context),
+                          onPressed: () => Navigator.pushNamed(context, '/search'),
                         ),
                       ),
                     ],
@@ -312,43 +282,6 @@ class _HomePageState extends State<HomePage> {
                     },
                   ),
                 ),
-                if (searchHelper.searchTerm.isNotEmpty)
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
-                    child: Align(
-                      alignment: Alignment.centerLeft,
-                      child: Container(
-                        padding: const EdgeInsets.fromLTRB(12, 0, 4, 0),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFF39364B),
-                          borderRadius: BorderRadius.circular(999),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Icon(
-                              Icons.search,
-                              size: 14,
-                              color: Color(0xFFB692F6),
-                            ),
-                            const SizedBox(width: 6),
-                            Flexible(
-                              child: Text(
-                                searchHelper.searchTerm,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                            IconButton(
-                              tooltip: translate('HOME.CLEAR_SEARCH'),
-                              visualDensity: VisualDensity.compact,
-                              icon: const Icon(Icons.close, size: 16),
-                              onPressed: searchHelper.clearSearch,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
 
                 SizedBox(
                   height: 3,

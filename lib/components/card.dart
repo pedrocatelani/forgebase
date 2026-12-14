@@ -45,7 +45,7 @@ class CardWidget extends StatelessWidget {
           type: MaterialType.transparency,
           child: InkWell(
             onTap:
-                () => Navigator.pushReplacementNamed(
+                () => Navigator.pushNamed(
                   context,
                   '/deck',
                   arguments: {"id": data["vaulId"]},

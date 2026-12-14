@@ -5,10 +5,12 @@ import 'package:flutter/material.dart';
 import 'package:forgebase/components/card_image_dialog.dart';
 import 'package:forgebase/components/crystal_nav_bar.dart';
 import 'package:forgebase/components/house_avatar.dart';
+import 'package:forgebase/components/profile_header.dart';
 import 'package:forgebase/components/stat_icon.dart';
 import 'package:forgebase/utils/_firebase_collections.dart';
 import 'package:forgebase/utils/_get_info.dart';
 import 'package:forgebase/utils/deck_format.dart';
+import 'package:forgebase/utils/navigation.dart';
 import 'package:forgebase/utils/translate.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -72,9 +74,10 @@ class _DeckPageState extends State<DeckPage> {
         selectedTab = _SelectedTab.values[index];
       });
 
-      Navigator.pushReplacementNamed(
+      Navigator.pushNamedAndRemoveUntil(
         context,
         '/${_SelectedTab.values[index].name}',
+        (route) => false,
       );
     }
 
@@ -205,6 +208,12 @@ class _DeckPageState extends State<DeckPage> {
             : ownerName.isEmpty
             ? translate('DECK.OWNER_UNKNOWN')
             : ownerName;
+    final ownerUid =
+        ownerEmail == null || ownerEmail == ''
+            ? ''
+            : _isOwner
+            ? FirebaseAuth.instance.currentUser?.uid ?? ''
+            : '${deck['owner_uid'] ?? ''}';
 
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -229,32 +238,85 @@ class _DeckPageState extends State<DeckPage> {
                 ),
               ),
               const SizedBox(height: 4),
-              Row(
-                children: [
-                  const Icon(
-                    Icons.person_outline,
-                    size: 14,
-                    color: DeckColors.textMuted,
-                  ),
-                  const SizedBox(width: 4),
-                  Expanded(
-                    child: Text(
-                      ownerText,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 12,
-                        color: DeckColors.textMuted,
+              if (ownerUid.isNotEmpty)
+                _ownerButton(ownerUid, ownerName)
+              else
+                Row(
+                  children: [
+                    const Icon(
+                      Icons.person_outline,
+                      size: 14,
+                      color: DeckColors.textMuted,
+                    ),
+                    const SizedBox(width: 4),
+                    Expanded(
+                      child: Text(
+                        ownerText,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: DeckColors.textMuted,
+                        ),
                       ),
                     ),
-                  ),
-                ],
-              ),
+                  ],
+                ),
             ],
           ),
         ),
         if (_isOwner) ...[const SizedBox(width: 8), _rebuildButton()],
       ],
+    );
+  }
+
+  Widget _ownerButton(String ownerUid, String ownerName) {
+    final name = ownerName.isEmpty ? translate('DECK.OWNER_UNKNOWN') : ownerName;
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: Semantics(
+        button: true,
+        label: translate('PLAYER.VIEW_PROFILE', namedArgs: {'name': name}),
+        excludeSemantics: true,
+        onTap: () => openPlayer(context, ownerUid),
+        child: Material(
+          color: const Color(0xFF39364B),
+          borderRadius: BorderRadius.circular(22),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(22),
+            onTap: () => openPlayer(context, ownerUid),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 44),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(6, 4, 10, 4),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  spacing: 8,
+                  children: [
+                    ProfileAvatar(name: ownerName, size: 32),
+                    Flexible(
+                      child: Text(
+                        name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ),
+                    const Icon(
+                      Icons.chevron_right,
+                      size: 18,
+                      color: Color(0xFFB692F6),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 
