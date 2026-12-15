@@ -82,11 +82,28 @@ void main() {
       }
     });
 
-    test('only decks and sas are active', () {
+    test('only decks, sas and tournament are active', () {
       expect(ForgeBadge.values.where((b) => b.active), [
         ForgeBadge.decks,
         ForgeBadge.sas,
+        ForgeBadge.tournament,
       ]);
+    });
+
+    test('tournament tiers follow the points', () {
+      for (final entry in {
+        0: BadgeTier.chained,
+        10: BadgeTier.unforged,
+        50: BadgeTier.aember,
+        200: BadgeTier.darkAember,
+      }.entries) {
+        final stats = BadgeStats(
+          deckCount: 0,
+          sasTop5: 0,
+          tournamentPoints: entry.key,
+        );
+        expect(stats.tier(ForgeBadge.tournament), entry.value);
+      }
     });
   });
 

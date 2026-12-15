@@ -9,6 +9,7 @@ import 'package:forgebase/utils/_firebase_collections.dart';
 import 'package:forgebase/utils/badges.dart';
 import 'package:forgebase/utils/deck_format.dart';
 import 'package:forgebase/utils/navigation.dart';
+import 'package:forgebase/utils/tournaments.dart';
 import 'package:forgebase/utils/translate.dart';
 import 'package:google_fonts/google_fonts.dart';
 
@@ -30,6 +31,7 @@ class _PlayerPageState extends State<PlayerPage> {
   _LoadState _state = _LoadState.loading;
   PublicProfile? _profile;
   List<Map<String, dynamic>> _decks = [];
+  int _tournamentPoints = 0;
   String orderBy = 'sas';
   bool desc = true;
 
@@ -66,6 +68,7 @@ class _PlayerPageState extends State<PlayerPage> {
     try {
       final results = await Future.wait<Object?>([
         database.getProfile(_uid),
+        TournamentService().pointsOf(_uid).catchError((_) => -1),
         FirebaseFirestore.instance
             .collection('decks')
             .where('owner_uid', isEqualTo: _uid)
@@ -73,9 +76,11 @@ class _PlayerPageState extends State<PlayerPage> {
       ]);
       if (!mounted) return;
       final profile = results[0] as PublicProfile?;
-      final snapshot = results[1] as QuerySnapshot<Map<String, dynamic>>;
+      final points = results[1] as int;
+      final snapshot = results[2] as QuerySnapshot<Map<String, dynamic>>;
       setState(() {
         _profile = profile;
+        _tournamentPoints = points >= 0 ? points : profile?.tournamentPoints ?? 0;
         _decks =
             snapshot.docs
                 .map((doc) => doc.data())
@@ -180,7 +185,10 @@ class _PlayerPageState extends State<PlayerPage> {
 
   Widget _content() {
     final profile = _profile!;
-    final stats = BadgeStats.fromDecks(_decks);
+    final stats = BadgeStats.fromDecks(
+      _decks,
+      tournamentPoints: _tournamentPoints,
+    );
     final featured = featuredBadge(stats, profile.featuredId);
     final term = searchHelper.searchTerm.trim().toLowerCase();
 

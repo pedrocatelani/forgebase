@@ -25,6 +25,7 @@ void openBadges(
       'name': name,
       'deckCount': stats.deckCount,
       'sasTop5': stats.sasTop5,
+      'tournamentPoints': stats.tournamentPoints,
       'featured': featured?.id ?? '',
     },
   );

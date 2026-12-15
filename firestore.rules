@@ -17,7 +17,7 @@ service cloud.firestore {
 
     function validProfile() {
       let d = request.resource.data;
-      return d.keys().hasOnly(['name', 'name_search', 'thumb', 'featured_badge', 'deck_count', 'sas_top5', 'updated_at'])
+      return d.keys().hasOnly(['name', 'name_search', 'thumb', 'featured_badge', 'deck_count', 'sas_top5', 'updated_at', 'tournament_points'])
         && d.keys().hasAll(['name', 'name_search', 'thumb', 'featured_badge', 'deck_count', 'sas_top5', 'updated_at'])
         && d.name is string && d.name.size() <= 100
         && d.name_search is list && d.name_search.size() <= 200
@@ -25,6 +25,7 @@ service cloud.firestore {
         && d.featured_badge in ['decks', 'sas', 'tournament', 'gas', 'trades', 'sales', '']
         && d.deck_count is number && d.deck_count >= 0
         && d.sas_top5 is number && d.sas_top5 >= 0
+        && d.get('tournament_points', 0) is number && d.get('tournament_points', 0) >= 0
         && d.updated_at == request.time;
     }
 
@@ -77,6 +78,227 @@ service cloud.firestore {
         );
 
       allow delete: if false;
+    }
+
+    function tournamentData(code) {
+      return get(/databases/$(database)/documents/tournaments/$(code)).data;
+    }
+
+    function isOrganizer(code) {
+      return signedIn() && tournamentData(code).owner_uid == request.auth.uid;
+    }
+
+    function validTournament() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['name', 'date', 'owner_uid', 'owner_name', 'status', 'rounds', 'current_round', 'sealed', 'fee', 'pix_key', 'player_uids', 'awards', 'awarded_uids', 'created_at', 'updated_at'])
+        && d.keys().hasAll(['name', 'date', 'owner_uid', 'owner_name', 'status', 'rounds', 'current_round', 'sealed', 'fee', 'pix_key', 'player_uids', 'awards', 'awarded_uids', 'created_at', 'updated_at'])
+        && d.name is string && d.name.size() >= 3 && d.name.size() <= 60
+        && (d.date == null || d.date is timestamp)
+        && d.owner_uid is string
+        && d.owner_name is string && d.owner_name.size() <= 100
+        && d.status in ['open', 'running', 'finished']
+        && d.rounds is int && d.rounds >= 1 && d.rounds <= 9
+        && d.current_round is int && d.current_round >= 0 && d.current_round <= d.rounds
+        && d.sealed is bool
+        && (d.fee == null || (d.fee is number && d.fee > 0 && d.fee <= 10000))
+        && d.pix_key is string && d.pix_key.size() <= 140
+        && d.player_uids is list && d.player_uids.size() <= 500
+        && d.awards is map
+        && d.awarded_uids is list
+        && d.created_at is timestamp
+        && d.updated_at == request.time;
+    }
+
+    function organizerTournamentUpdate() {
+      let old = resource.data;
+      let nw = request.resource.data;
+      return old.owner_uid == request.auth.uid
+        && old.status != 'finished'
+        && nw.owner_uid == old.owner_uid
+        && nw.created_at == old.created_at
+        && (nw.status == old.status
+          || (old.status == 'open' && nw.status == 'running')
+          || (old.status == 'running' && nw.status == 'finished'))
+        && (old.status == 'open'
+          || (nw.rounds == old.rounds
+            && nw.sealed == old.sealed
+            && nw.fee == old.fee
+            && nw.pix_key == old.pix_key
+            && nw.name == old.name
+            && nw.date == old.date
+            && nw.player_uids == old.player_uids))
+        && (nw.current_round == old.current_round
+          || (old.status == 'open' && nw.status == 'running' && nw.current_round == 1)
+          || (old.status == 'running' && nw.status == 'running' && nw.current_round == old.current_round + 1))
+        && ((old.status == 'running' && nw.status == 'finished')
+          ? (nw.awards.size() <= 3
+            && nw.awarded_uids.size() == nw.awards.size()
+            && nw.awards.keys().hasOnly(old.player_uids)
+            && nw.awarded_uids.hasOnly(nw.awards.keys())
+            && nw.awards.values().hasOnly([2, 4, 6, 8, 12, 18]))
+          : (nw.awards == old.awards && nw.awarded_uids == old.awarded_uids));
+    }
+
+    function selfTournamentUpdate() {
+      let old = resource.data;
+      let nw = request.resource.data;
+      let me = [request.auth.uid].toSet();
+      let before = old.player_uids.toSet();
+      let after = nw.player_uids.toSet();
+      return old.status == 'open'
+        && nw.status == 'open'
+        && nw.diff(old).affectedKeys().hasOnly(['player_uids', 'updated_at'])
+        && ((after.difference(before) == me && before.difference(after).size() == 0)
+          || (before.difference(after) == me && after.difference(before).size() == 0));
+    }
+
+    match /tournaments/{code} {
+      allow read: if signedIn();
+
+      allow create: if signedIn()
+        && code.matches('[A-HJ-NP-Z2-9]{5}')
+        && validTournament()
+        && request.resource.data.owner_uid == request.auth.uid
+        && request.resource.data.status == 'open'
+        && request.resource.data.current_round == 0
+        && (request.resource.data.player_uids.size() == 0
+          || request.resource.data.player_uids == [request.auth.uid])
+        && request.resource.data.awards.size() == 0
+        && request.resource.data.awarded_uids.size() == 0
+        && request.resource.data.created_at == request.time;
+
+      allow update: if signedIn()
+        && validTournament()
+        && (organizerTournamentUpdate() || selfTournamentUpdate());
+
+      allow delete: if signedIn()
+        && resource.data.owner_uid == request.auth.uid
+        && resource.data.status != 'finished';
+
+      match /players/{pid} {
+        function validPlayer() {
+          let d = request.resource.data;
+          return d.keys().hasOnly(['name', 'uid', 'deck_id', 'deck_name', 'deck_expansion', 'deck_sas', 'dropped', 'joined_at'])
+            && d.keys().hasAll(['name', 'uid', 'deck_id', 'deck_name', 'deck_expansion', 'deck_sas', 'dropped', 'joined_at'])
+            && d.name is string && d.name.size() >= 1 && d.name.size() <= 100
+            && d.uid is string
+            && d.deck_id is string && d.deck_id.size() <= 100
+            && d.deck_name is string && d.deck_name.size() <= 200
+            && d.deck_expansion is string && d.deck_expansion.size() <= 100
+            && d.deck_sas is number && d.deck_sas >= 0
+            && d.dropped is bool;
+        }
+
+        function noDeck() {
+          let d = request.resource.data;
+          return d.deck_id == '' && d.deck_name == '' && d.deck_expansion == '' && d.deck_sas == 0;
+        }
+
+        allow read: if signedIn();
+
+        allow create: if signedIn()
+          && tournamentData(code).status == 'open'
+          && validPlayer()
+          && request.resource.data.dropped == false
+          && request.resource.data.joined_at == request.time
+          && (!tournamentData(code).sealed || noDeck())
+          && ((isOrganizer(code)
+              && ((request.resource.data.uid != '' && pid == request.resource.data.uid)
+                || (request.resource.data.uid == '' && pid.matches('g_.*'))))
+            || (pid == request.auth.uid && request.resource.data.uid == request.auth.uid));
+
+        allow update: if signedIn()
+          && validPlayer()
+          && request.resource.data.uid == resource.data.uid
+          && request.resource.data.joined_at == resource.data.joined_at
+          && ((isOrganizer(code) && tournamentData(code).status != 'finished')
+            || (resource.data.uid == request.auth.uid
+              && ((tournamentData(code).status == 'open'
+                  && !tournamentData(code).sealed
+                  && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['deck_id', 'deck_name', 'deck_expansion', 'deck_sas']))
+                || (tournamentData(code).status == 'running'
+                  && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['dropped'])
+                  && resource.data.dropped == false
+                  && request.resource.data.dropped == true))));
+
+        allow delete: if signedIn()
+          && tournamentData(code).status == 'open'
+          && (isOrganizer(code) || (resource.data.uid == request.auth.uid && pid == request.auth.uid));
+      }
+
+      match /matches/{mid} {
+        function validMatchShape() {
+          let d = request.resource.data;
+          return d.keys().hasOnly(['round', 'table', 'a', 'b', 'a_uid', 'b_uid', 'status', 'winner', 'keys_a', 'keys_b', 'reported_by'])
+            && d.keys().hasAll(['round', 'table', 'a', 'b', 'a_uid', 'b_uid', 'status', 'winner', 'keys_a', 'keys_b', 'reported_by'])
+            && d.round is int && d.round >= 1 && d.round <= 9
+            && d.table is int && d.table >= 1
+            && d.a is string && d.b is string
+            && d.a_uid is string && d.b_uid is string
+            && d.status in ['pending', 'reported', 'confirmed', 'disputed']
+            && d.winner in ['a', 'b', '']
+            && d.keys_a is int && d.keys_a >= 0 && d.keys_a <= 3
+            && d.keys_b is int && d.keys_b >= 0 && d.keys_b <= 3
+            && d.reported_by is string;
+        }
+
+        function validWinner() {
+          let d = request.resource.data;
+          return (d.winner == 'a' && d.keys_a >= d.keys_b)
+            || (d.winner == 'b' && d.keys_b >= d.keys_a);
+        }
+
+        function resultKeys() {
+          return ['winner', 'keys_a', 'keys_b', 'status', 'reported_by'];
+        }
+
+        function organizerMatchUpdate() {
+          return isOrganizer(code)
+            && resource.data.b != ''
+            && resource.data.round == tournamentData(code).current_round
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(resultKeys())
+            && (request.resource.data.winner == '' || validWinner());
+        }
+
+        function participantReport() {
+          let old = resource.data;
+          let nw = request.resource.data;
+          return old.b != ''
+            && (request.auth.uid == old.a_uid || request.auth.uid == old.b_uid)
+            && old.round == tournamentData(code).current_round
+            && nw.diff(old).affectedKeys().hasOnly(resultKeys())
+            && nw.status == 'reported'
+            && nw.reported_by == request.auth.uid
+            && (old.status == 'pending'
+              || (old.status == 'reported' && old.reported_by == request.auth.uid))
+            && validWinner();
+        }
+
+        function participantConfirm() {
+          let old = resource.data;
+          let nw = request.resource.data;
+          return old.b != ''
+            && (request.auth.uid == old.a_uid || request.auth.uid == old.b_uid)
+            && old.round == tournamentData(code).current_round
+            && nw.diff(old).affectedKeys().hasOnly(['status'])
+            && old.status == 'reported'
+            && nw.status in ['confirmed', 'disputed']
+            && old.reported_by != request.auth.uid;
+        }
+
+        allow read: if signedIn();
+
+        allow create: if isOrganizer(code)
+          && tournamentData(code).status in ['open', 'running']
+          && validMatchShape();
+
+        allow delete: if isOrganizer(code);
+
+        allow update: if signedIn()
+          && validMatchShape()
+          && tournamentData(code).status == 'running'
+          && (organizerMatchUpdate() || participantReport() || participantConfirm());
+      }
     }
 
     match /feedbacks/{feedbackId} {

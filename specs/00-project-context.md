@@ -23,7 +23,7 @@ Começou em 14/04/2025 como projeto de faculdade (Fatec São José do Rio Preto)
 | Decks of KeyForge (DoK) | Site/API de terceiros que é a fonte de todas as estatísticas dos decks | https://decksofkeyforge.com |
 | Master Vault | Site oficial do KeyForge onde os decks são registrados | https://www.keyforgegame.com |
 | Trello | Board de tarefas do time (privado) | https://trello.com/b/ANMuRtHD/forgebase |
-| Challonge API | Só um link na página About. Não haverá integração: torneios terão implementação própria (spec 09). | https://challonge.com/pt_BR/connect.html |
+| Challonge API | Só um link na página About. Não haverá integração: torneios têm implementação própria (spec 10). | https://challonge.com/pt_BR/connect.html |
 
 ---
 
@@ -44,7 +44,7 @@ Começou em 14/04/2025 como projeto de faculdade (Fatec São José do Rio Preto)
 | **Traits DoK** | Métricas que compõem o AERC | `expectedAember`, `aemberControl`, `creatureControl`, `efficiency`, `recursion`, `effectivePower`, `creatureProtection`, `disruption`, `other` |
 | **DoK API Key** | Chave pessoal que cada usuário gera no site da DoK. É obrigatória no cadastro. | `users.api_key` |
 | **GAS** | Genetic Algorithm Score: o projeto irmão de pesquisa | Página About |
-| **Badge** | Conquista do perfil em 4 estágios (acorrentado, não forjado, Æmber, Æmber negro). Ativas: Decks e Top 5 SAS; as demais aparecem como "Em breve" | `lib/utils/badges.dart`, `assets/icons/badges/` |
+| **Badge** | Conquista do perfil em 4 estágios (acorrentado, não forjado, Æmber, Æmber negro). Ativas: Decks, Top 5 SAS e Torneios (pontos do top 3, spec 10); as demais aparecem como "Em breve" | `lib/utils/badges.dart`, `assets/icons/badges/` |
 
 ---
 
@@ -81,6 +81,8 @@ lib/
     badges.dart              Badges, marcos, estágios e escolha da badge em exposição
     search_text.dart         Normalização de texto e prefixos da busca de contas
     navigation.dart          openPlayer (o próprio uid abre /user) e openBadges
+    swiss.dart               Lógica pura do suíço (classificação, emparelhamento, pontos); sem Firebase
+    tournaments.dart         Modelos e TournamentService (Firestore) dos torneios
 assets/
   translations/{pt-BR,en,es}.json
   houses/<casa>.png          Ícones das casas (nome em minúsculas, só letras e números: "Star Alliance" vira staralliance.png)
@@ -112,12 +114,17 @@ Não existe camada de modelo: decks e usuários circulam como `Map<dynamic, dyna
 | `/sync-select` | `SyncSelectPage` | Seleção dos decks da DoK a trazer na sincronização (spec 08). Recebe a lista `pending` como argumento e devolve a lista escolhida via `pop`. Sem navbar |
 | `/player` | `PlayerPage` | Perfil público de outro jogador (spec 09). Recebe `{"uid"}`. Sem navbar |
 | `/search` | `SearchPage` | Busca com seletor Contas/Decks (spec 09). Sem navbar |
-| `/badges` | `BadgesPage` | Badges e progresso. Recebe `{"uid","name","deckCount","sasTop5","featured"}`; no próprio perfil, permite escolher a badge em exposição. Sem navbar |
+| `/badges` | `BadgesPage` | Badges e progresso. Recebe `{"uid","name","deckCount","sasTop5","tournamentPoints","featured"}`; no próprio perfil, permite escolher a badge em exposição. Sem navbar |
+| `/tournaments` | `TournamentsPage` | Lista de torneios (spec 10), aba da navbar |
+| `/tournament` | `TournamentPage` | Recebe `{"code"}`. Uma tela por estado (open, running, finished), em tempo real. Sem navbar |
+| `/tournament/create` | `TournamentCreatePage` | Cria o torneio ou, com `{"code"}`, edita (só com inscrições abertas). Sem navbar |
+| `/tournament/join` | `TournamentJoinPage` | Entrar com código de 5 caracteres, taxa, selado e seletor de deck. Sem navbar |
+| `/tournament/add-player` | `TournamentAddPlayerPage` | Recebe `{"code"}`. Organizador adiciona jogador com conta (busca) ou sem conta (nome). Sem navbar |
 | `/feedback` | `FeedbackPage` | Envio de feedback (spec 06). Sem navbar |
 | `/admin/feedbacks` | `AdminFeedbacksPage` | Lista paginada com filtros Todos/Novos/Lidos. Só admin: quem não é volta para `/settings`. Sem navbar |
 | `/admin/feedback` | `AdminFeedbackDetailPage` | Recebe `{"id": docId}`. Só admin. Sem navbar |
 
-A navbar (`ForgebaseCrystalNavigationBar`) tem 3 abas, nesta ordem: `home`, `user`, `settings`. Cada tela declara o próprio `enum _SelectedTab { home, user, settings }` e navega para `'/${tab.name}'`. **O nome do valor do enum precisa ser igual ao nome da rota.**
+A navbar (`ForgebaseCrystalNavigationBar`) tem 4 abas, nesta ordem: `home`, `tournaments`, `user`, `settings`, definidas pelo enum público `NavTab` (`crystal_nav_bar.dart`, com `route`). As telas com navbar usam `NavTab.values[index]` e navegam para `tab.route`. **O nome do valor do enum precisa ser igual ao nome da rota.**
 
 ### Componentes
 
@@ -130,12 +137,18 @@ A navbar (`ForgebaseCrystalNavigationBar`) tem 3 abas, nesta ordem: `home`, `use
 | `showCardImage` (`card_image_dialog.dart`) | Diálogo com a imagem da carta (zoom 1x a 4x), aberto ao tocar no nome da carta na página do deck |
 | `StatIcon` (`stat_icon.dart`) | Ícone SVG de uma estatística (`StatTrait`); medalhão a partir de 24 px, chapado abaixo. Também define `StatCategory` (cor e rótulo) |
 | `HouseAvatar` | Ícone redondo de casa, com fallback de inicial quando falta o PNG |
-| `ForgebaseCrystalNavigationBar` | Navbar flutuante própria (spec 06): pílula no item ativo, `BackdropFilter`, ícones `home_outlined`, `person_outline` e `settings_outlined`. Mesma API (`currentIndex`, `onTap`) |
+| `ForgebaseCrystalNavigationBar` | Navbar flutuante própria (spec 06): pílula no item ativo, `BackdropFilter`, ícones `home_outlined`, `emoji_events_outlined`, `person_outline` e `settings_outlined`. Mesma API (`currentIndex`, `onTap`) |
 | `CategoryBadge` (`admin_feedbacks.dart`) | Selo colorido da categoria do feedback |
 | `ForgebaseActionIconButton` | Botão de ícone roxo (`#8A109F`) |
 | `runDoKSync` (`dok_sync.dart`) | Fluxo único de sincronização com a DoK (progresso, erros, resumo, seleção e importação). Usado por `/user` e `/edituser` |
 | `ProfileHeader` / `ProfileAvatar` (`profile_header.dart`) | Cabeçalho de `/user` e `/player` (avatar, nome, decks e badge em exposição). O avatar também aparece na busca e no dono do deck |
 | `FeaturedBadge` / `BadgeIcon` | Badge em exposição e ícone SVG de uma badge em um estágio |
+| `DeckPickerSheet` (`showDeckPicker`) | Folha com busca por nome sobre os decks do usuário, ordenados por SAS; devolve `DeckPick` (deck ou "sem deck") |
+| `ReportSheet` (`showReportSheet`) | Folha de resultado da mesa: vencedor, chaves 0–3, validação e aviso de "foi ao tempo" |
+| `MatchCard` / `MatchStatusPill` | Mesa do torneio com status (texto e cor), jogadores, decks e ações |
+| `StandingsTable` | Tabela V–D, SoS, SoSE, ±CH com legenda dos desempates |
+| `FeeCard` | Taxa de inscrição com a chave Pix e botão de copiar |
+| `tournament_widgets.dart` | `TColors`, `TCard`, `TPill`, `TButton`, `TStepper`, `SasMedallion` e helpers (`runGuarded`, `formatMoney`) dos torneios |
 | `DashedBorderPainter` | Borda tracejada dos estados vazios |
 | `ButtonNoOutline` | Botão transparente de largura total |
 | `PasswordField` | Campo de senha com botão para mostrar/ocultar |
@@ -168,9 +181,19 @@ Parte pública do usuário (spec 09). **Nunca inclua e-mail ou API Key aqui.**
 | `thumb` | string | Foto 128×128 em PNG/base64 (até 90.000 caracteres) ou `''` |
 | `featured_badge` | string | Badge escolhida para exposição ou `''`. Guarda a escolha, nunca o estágio |
 | `deck_count`, `sas_top5` | número | Só para a lista da busca; o perfil recalcula pelos decks |
+| `tournament_points` | número (opcional) | Soma de `awards[uid]` dos torneios com `awarded_uids array-contains uid` (spec 10). Gravado por `syncProfile`; opcional nas regras para não quebrar versões antigas |
 | `updated_at` | timestamp | `serverTimestamp()` |
 
 Criado e atualizado por `syncProfile` (cadastro, abertura de `/user`, troca de nome ou foto e fim da sincronização com a DoK). Contas antigas só aparecem na busca depois de abrir a versão com a spec 09.
+
+### `tournaments/{code}`, `players/{pid}` e `matches/{mid}`
+
+Torneios suíços em melhor de 1 (spec 10). O ID do torneio é o código de entrada (5 caracteres de `ABCDEFGHJKLMNPQRSTUVWXYZ23456789`). Campos principais: `name`, `date`, `owner_uid`, `owner_name`, `status` (`open` → `running` → `finished`), `rounds`, `current_round`, `sealed`, `fee`, `pix_key`, `player_uids` (só contas), `awards`, `awarded_uids`, `created_at`, `updated_at`.
+
+- `players/{pid}`: `pid` é o `uid` (com conta) ou `g_<aleatório>` (sem conta); `name`, `uid`, `deck_id`, `deck_name`, `deck_expansion`, `deck_sas`, `dropped`, `joined_at`.
+- `matches/{mid}`: `mid = r{rodada}t{mesa}`; `round`, `table`, `a`, `b` (`b == ''` é bye), `a_uid`, `b_uid`, `status` (`pending`, `reported`, `confirmed`, `disputed`), `winner`, `keys_a`, `keys_b`, `reported_by`.
+- Pontos do top 3 (só com 4+ contas e 3+ rodadas): 4–7 contas 6/4/2, 8–15 12/8/4, 16+ 18/12/6. Jogador sem conta não recebe e não desloca os pontos.
+- Consultas sem `orderBy` no servidor (sem índice composto): `player_uids array-contains`, `owner_uid ==` e `awarded_uids array-contains`.
 
 ### `feedbacks/{id automático}`
 
@@ -220,7 +243,10 @@ Campos ausentes na resposta viram `0`. A falta de `housesAndCards` lança `Forma
 |---|---|
 | `users/{userEmail}` | Leitura pelo dono (`request.auth.token.email == userEmail`) ou por admin (`is_admin`, para mostrar a foto do autor de um feedback; o documento inteiro, inclusive `api_key`, fica legível para admins). Exclusão só pelo dono. Criação e atualização só pelo dono, com os campos restritos a `user`, `api_key`, `user_image`, `language` e `is_admin`; `user` precisa ser o e-mail do dono e não pode mudar, e `is_admin` não pode ser criado nem alterado pelo app |
 | `decks/{deckId}` | Leitura para qualquer usuário autenticado (ranking global). Criação só com `user_email` igual ao e-mail do usuário e `vaulId` igual ao ID do documento. Atualização com `vaulId` inalterado e: o dono mantém ou abandona o deck (`user_email` vira `''`), ou qualquer usuário reivindica um deck abandonado (`user_email == ''`) para si. Exclusão negada. `owner_uid`, se enviado, só pode ser o `uid` de quem grava, `''` ou o valor anterior |
-| `profiles/{uid}` | Leitura para qualquer usuário autenticado. Criação, atualização e exclusão só pelo dono, com campos exatos e limites de tamanho |
+| `profiles/{uid}` | Leitura para qualquer usuário autenticado. Criação, atualização e exclusão só pelo dono, com campos exatos e limites de tamanho (`tournament_points` é opcional) |
+| `tournaments/{code}` | Leitura para autenticados. Criação só pelo organizador (`status: open`, `current_round: 0`, código válido). Atualização pelo organizador com transições `open→running→finished`, campos de configuração só com o torneio aberto e `awards` só na transição para `finished` (até 3 entradas, valores 2/4/6/8/12/18); por outro usuário, só entrar ou sair (`player_uids` com o próprio `uid`, torneio aberto). Exclusão pelo organizador com o torneio não encerrado |
+| `tournaments/{code}/players/{pid}` | Leitura para autenticados. Criação com o torneio aberto pelo organizador (conta: `pid == uid`; sem conta: `g_...`) ou pelo próprio jogador; torneio selado exige deck vazio. Atualização pelo organizador (não encerrado) ou pelo jogador (só deck, com torneio aberto e não selado, ou `dropped` de `false` para `true` com torneio em andamento). Exclusão com o torneio aberto |
+| `tournaments/{code}/matches/{mid}` | Leitura para autenticados. Criação e exclusão pelo organizador. Atualização com o torneio `running`: organizador grava o resultado da rodada atual; participante reporta (`reported`, resultado válido) ou confirma/contesta o reporte do oponente |
 | `feedbacks/{id}` | Criação por qualquer usuário autenticado, com campos exatos, `user_email` igual ao do token, categoria, idioma e `status: 'new'` válidos, mensagem de 10 a 1000 caracteres e `created_at == request.time`. Leitura só para admin (`isAdmin()`, via `get` em `users/{email}.is_admin`). Atualização só de `status` (`new` \| `read`), só admin. Exclusão negada |
 | Qualquer outro caminho | Negado |
 
@@ -269,7 +295,7 @@ Campos ausentes na resposta viram `0`. A falta de `housesAndCards` lança `Forma
 
 ### Textos e i18n
 - **Toda string visível passa por `translate('SECAO.CHAVE')`**, e a chave precisa existir nos **três** arquivos (`pt-BR`, `en`, `es`). Os arquivos JSON têm BOM UTF-8: mantenha.
-- Seções de chave atuais: `COMMON, AUTH, REGISTER, HOME, USER, EDIT_USER, SCANNER, DECK, MASTER_VAULT, FIREBASE, LANGUAGES, ABOUT, SETTINGS, FEEDBACK, NAV, BADGES, SEARCH, PLAYER`. Prefira reaproveitar uma seção antes de criar outra.
+- Seções de chave atuais: `COMMON, AUTH, REGISTER, HOME, USER, EDIT_USER, SCANNER, DECK, MASTER_VAULT, FIREBASE, LANGUAGES, ABOUT, SETTINGS, FEEDBACK, NAV, BADGES, SEARCH, PLAYER, TOURNAMENT`. Prefira reaproveitar uma seção antes de criar outra.
 - Interpolação: `namedArgs` com `{nome}` no JSON.
 - Idioma novo: adicionar em `main.dart` (`supportedLocales`), em `language.dart` (as duas tabelas), nos itens de idioma das telas Settings/EditUser e criar o JSON.
 
@@ -280,13 +306,13 @@ Campos ausentes na resposta viram `0`. A falta de `housesAndCards` lança `Forma
 - Ícone de casa: use `houseAsset(nome)` / `HouseAvatar`: `assets/houses/<nome em minúsculas, só letras e números>.png`. Casa nova da DoK precisa do PNG, senão aparece o fallback com a inicial.
 
 ### UI e navegação
-- Telas com navbar: `extendBody: true` + `ForgebaseCrystalNavigationBar` + `enum _SelectedTab { home, user, settings }`.
+- Telas com navbar: `extendBody: true` + `ForgebaseCrystalNavigationBar` + `NavTab` (`crystal_nav_bar.dart`).
 - Use os componentes existentes antes de criar novos. A paleta está no tema (`#1C1B22` fundo, `#B692F6` primária, `#FFB800` secundária) e nos roxos `#8A50EE` (navbar) e `#8A109F` (ações).
 - Feedback ao usuário via `SnackBar`. Depois de `await`, cheque `mounted` antes de usar o `context`.
 - Ao ligar o loading de ações assíncronas, faça guarda contra toque duplo (ver `_isSavingDeck` em `mastervault.dart`).
 
 ### Testes e validação
-- Existe apenas `test/widget_test.dart` (carrega a tradução pt-BR). Rode `flutter analyze` e `flutter test` antes de entregar.
+- Há testes de badges, busca, tradução (paridade de chaves) e do suíço (`test/swiss_test.dart`); `test/widget_test.dart` carrega a tradução pt-BR. Rode `flutter analyze` e `flutter test` antes de entregar.
 
 ---
 

@@ -4,7 +4,6 @@ import 'package:forgebase/components/crystal_nav_bar.dart';
 import 'package:forgebase/utils/translate.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
-enum _SelectedTab { home, user, settings }
 
 class QRScannerScreen extends StatefulWidget {
   const QRScannerScreen({super.key});
@@ -14,7 +13,7 @@ class QRScannerScreen extends StatefulWidget {
 }
 
 class _QRScannerScreenState extends State<QRScannerScreen> {
-  _SelectedTab _selectedTab = _SelectedTab.settings;
+  NavTab _selectedTab = NavTab.settings;
   final TextEditingController idController = TextEditingController();
 
   @override
@@ -38,10 +37,10 @@ class _QRScannerScreenState extends State<QRScannerScreen> {
 
   void _onTapChange(int index) {
     setState(() {
-      _selectedTab = _SelectedTab.values[index];
+      _selectedTab = NavTab.values[index];
     });
 
-    Navigator.pushNamed(context, '/${_SelectedTab.values[index].name}');
+    Navigator.pushNamed(context, '/${NavTab.values[index].name}');
   }
 
   MobileScannerController cameraController = MobileScannerController();
@@ -272,7 +271,7 @@ class _QRScannerScreenState extends State<QRScannerScreen> {
       //Crystal Navigations
       extendBody: true,
       bottomNavigationBar: ForgebaseCrystalNavigationBar(
-        currentIndex: _SelectedTab.values.indexOf(_selectedTab),
+        currentIndex: NavTab.values.indexOf(_selectedTab),
         onTap: _onTapChange,
       ),
     );

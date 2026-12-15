@@ -48,6 +48,7 @@ class _BadgesPageState extends State<BadgesPage> {
     _stats = BadgeStats(
       deckCount: number(map['deckCount']),
       sasTop5: number(map['sasTop5']),
+      tournamentPoints: number(map['tournamentPoints']),
     );
     _featured = ForgeBadge.fromId('${map['featured'] ?? ''}');
     _selected = _featured ?? ForgeBadge.decks;

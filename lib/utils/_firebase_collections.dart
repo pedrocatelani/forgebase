@@ -11,6 +11,7 @@ import 'package:forgebase/utils/badges.dart';
 import 'package:forgebase/utils/dok_api.dart';
 import 'package:forgebase/utils/language.dart';
 import 'package:forgebase/utils/search_text.dart';
+import 'package:forgebase/utils/tournaments.dart';
 import 'package:forgebase/utils/translate.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -255,6 +256,12 @@ class FirebaseColletion {
 
     final profileName = (name ?? user.displayName ?? '').trim();
     final stats = BadgeStats.fromDecks(docs.map((doc) => doc.data()));
+    var tournamentPoints = 0;
+    try {
+      tournamentPoints = await TournamentService().pointsOf(user.uid);
+    } catch (_) {
+      tournamentPoints = -1;
+    }
     final nameSearch = searchPrefixes(profileName);
     final data = <String, dynamic>{
       'name':
@@ -266,6 +273,7 @@ class FirebaseColletion {
       'deck_count': stats.deckCount,
       'sas_top5': stats.sasTop5,
     };
+    if (tournamentPoints >= 0) data['tournament_points'] = tournamentPoints;
 
     final reference = _db.collection('profiles').doc(user.uid);
     final existing = (await reference.get()).data();
@@ -278,7 +286,9 @@ class FirebaseColletion {
           ) ||
           existing['thumb'] != data['thumb'] ||
           existing['deck_count'] != data['deck_count'] ||
-          existing['sas_top5'] != data['sas_top5'];
+          existing['sas_top5'] != data['sas_top5'] ||
+          (tournamentPoints >= 0 &&
+              existing['tournament_points'] != tournamentPoints);
       if (!changed) return;
     } else {
       data['featured_badge'] = '';
@@ -613,6 +623,7 @@ class PublicProfile {
     required this.featuredId,
     required this.deckCount,
     required this.sasTop5,
+    this.tournamentPoints = 0,
   });
 
   factory PublicProfile.fromMap(String uid, Map<String, dynamic> data) {
@@ -633,6 +644,7 @@ class PublicProfile {
       featuredId: '${data['featured_badge'] ?? ''}',
       deckCount: number(data['deck_count']),
       sasTop5: number(data['sas_top5']),
+      tournamentPoints: number(data['tournament_points']),
     );
   }
 
@@ -642,8 +654,13 @@ class PublicProfile {
   final String featuredId;
   final int deckCount;
   final int sasTop5;
+  final int tournamentPoints;
 
-  BadgeStats get stats => BadgeStats(deckCount: deckCount, sasTop5: sasTop5);
+  BadgeStats get stats => BadgeStats(
+    deckCount: deckCount,
+    sasTop5: sasTop5,
+    tournamentPoints: tournamentPoints,
+  );
 }
 
 class DeckSyncResult {

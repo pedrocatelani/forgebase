@@ -15,7 +15,6 @@ import 'package:forgebase/utils/translate.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-enum _SelectedTab { home, user, settings }
 
 class DeckPage extends StatefulWidget {
   const DeckPage({super.key});
@@ -67,16 +66,16 @@ class _DeckPageState extends State<DeckPage> {
 
   @override
   Widget build(BuildContext context) {
-    _SelectedTab selectedTab = _SelectedTab.user;
+    NavTab selectedTab = NavTab.user;
 
     void onTapChange(int index) {
       setState(() {
-        selectedTab = _SelectedTab.values[index];
+        selectedTab = NavTab.values[index];
       });
 
       Navigator.pushNamedAndRemoveUntil(
         context,
-        '/${_SelectedTab.values[index].name}',
+        '/${NavTab.values[index].name}',
         (route) => false,
       );
     }
@@ -128,7 +127,7 @@ class _DeckPageState extends State<DeckPage> {
         ),
       ),
       bottomNavigationBar: ForgebaseCrystalNavigationBar(
-        currentIndex: _SelectedTab.values.indexOf(selectedTab),
+        currentIndex: NavTab.values.indexOf(selectedTab),
         onTap: onTapChange,
       ),
     );

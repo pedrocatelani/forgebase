@@ -9,7 +9,6 @@ import 'package:forgebase/components/sort_bar.dart';
 import 'package:forgebase/utils/deck_format.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-enum _SelectedTab { home, user, settings }
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -35,14 +34,14 @@ class _HomePageState extends State<HomePage> {
   List<QueryDocumentSnapshot> documents = [];
   DocumentSnapshot? firstDoc;
   DocumentSnapshot? lastDoc;
-  _SelectedTab _selectedTab = _SelectedTab.home;
+  NavTab _selectedTab = NavTab.home;
 
   void _onTapChange(int index) {
     setState(() {
-      _selectedTab = _SelectedTab.values[index];
+      _selectedTab = NavTab.values[index];
     });
 
-    Navigator.pushNamed(context, '/${_SelectedTab.values[index].name}');
+    Navigator.pushNamed(context, '/${NavTab.values[index].name}');
   }
 
   @override
@@ -356,7 +355,7 @@ class _HomePageState extends State<HomePage> {
       ),
       extendBody: true,
       bottomNavigationBar: ForgebaseCrystalNavigationBar(
-        currentIndex: _SelectedTab.values.indexOf(_selectedTab),
+        currentIndex: NavTab.values.indexOf(_selectedTab),
         onTap: _onTapChange,
       ),
     );
