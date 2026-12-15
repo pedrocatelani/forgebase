@@ -15,6 +15,11 @@ import 'package:forgebase/pages/player.dart';
 import 'package:forgebase/pages/search.dart';
 import 'package:forgebase/pages/settings.dart';
 import 'package:forgebase/pages/sync_select.dart';
+import 'package:forgebase/pages/tournament.dart';
+import 'package:forgebase/pages/tournament_add_player.dart';
+import 'package:forgebase/pages/tournament_create.dart';
+import 'package:forgebase/pages/tournament_join.dart';
+import 'package:forgebase/pages/tournaments.dart';
 import 'package:forgebase/pages/user.dart';
 import 'package:forgebase/pages/login.dart';
 import 'package:forgebase/pages/register.dart';
@@ -68,6 +73,11 @@ class ForgeBaseApp extends StatelessWidget {
         "/user": (context) => UserPage(),
         "/settings": (context) => SettingsPage(),
         "/sync-select": (context) => SyncSelectPage(),
+        "/tournament": (context) => TournamentPage(),
+        "/tournament/add-player": (context) => TournamentAddPlayerPage(),
+        "/tournament/create": (context) => TournamentCreatePage(),
+        "/tournament/join": (context) => TournamentJoinPage(),
+        "/tournaments": (context) => TournamentsPage(),
       },
       debugShowCheckedModeBanner: false,
       initialRoute: initialRoute,

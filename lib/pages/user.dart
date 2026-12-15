@@ -15,12 +15,12 @@ import 'package:forgebase/utils/_firebase_collections.dart';
 import 'package:forgebase/utils/badges.dart';
 import 'package:forgebase/utils/deck_format.dart';
 import 'package:forgebase/utils/navigation.dart';
+import 'package:forgebase/utils/tournaments.dart';
 import 'package:forgebase/utils/translate.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:forgebase/components/search_dialog.dart';
 
-enum _SelectedTab { home, user, settings }
 
 class UserPage extends StatefulWidget {
   const UserPage({super.key});
@@ -39,6 +39,7 @@ class _UserPageState extends State<UserPage> {
   bool desc = true;
   Stream<QuerySnapshot<Map<String, dynamic>>>? stream;
   BadgeStats _stats = const BadgeStats(deckCount: 0, sasTop5: 0);
+  int _tournamentPoints = 0;
   bool _decksLoaded = false;
   String _featuredId = '';
   StreamSubscription<QuerySnapshot<Map<String, dynamic>>>? decksCounter;
@@ -59,6 +60,7 @@ class _UserPageState extends State<UserPage> {
       },
     );
     buildImage();
+    _loadTournamentPoints();
     stream =
         FirebaseFirestore.instance
             .collection('decks')
@@ -69,7 +71,10 @@ class _UserPageState extends State<UserPage> {
       if (!mounted) return;
       setState(() {
         _decksLoaded = true;
-        _stats = BadgeStats.fromDecks(snapshot.docs.map((doc) => doc.data()));
+        _stats = BadgeStats.fromDecks(
+          snapshot.docs.map((doc) => doc.data()),
+          tournamentPoints: _tournamentPoints,
+        );
       });
       if (!_ownerNameSynced && !snapshot.metadata.isFromCache) {
         _ownerNameSynced = true;
@@ -102,6 +107,21 @@ class _UserPageState extends State<UserPage> {
     super.dispose();
   }
 
+  Future<void> _loadTournamentPoints() async {
+    try {
+      final points = await TournamentService().pointsOf(user!.uid);
+      if (!mounted) return;
+      setState(() {
+        _tournamentPoints = points;
+        _stats = BadgeStats(
+          deckCount: _stats.deckCount,
+          sasTop5: _stats.sasTop5,
+          tournamentPoints: points,
+        );
+      });
+    } catch (_) {}
+  }
+
   void buildImage() async {
     final image = await database.getUserImage(user!.email!);
     if (!mounted) return;
@@ -125,6 +145,7 @@ class _UserPageState extends State<UserPage> {
     );
     if (!mounted) return;
     database.syncProfile().catchError((_) {});
+    _loadTournamentPoints();
   }
 
   Widget _emptyState() {
@@ -219,17 +240,17 @@ class _UserPageState extends State<UserPage> {
 
   @override
   Widget build(BuildContext context) {
-    _SelectedTab _selectedTab = _SelectedTab.user;
+    NavTab _selectedTab = NavTab.user;
     stream = stream;
 
     void _onTapChange(int index) {
       setState(() {
-        _selectedTab = _SelectedTab.values[index];
+        _selectedTab = NavTab.values[index];
       });
 
       Navigator.pushReplacementNamed(
         context,
-        '/${_SelectedTab.values[index].name}',
+        '/${NavTab.values[index].name}',
       );
     }
 
@@ -424,7 +445,7 @@ class _UserPageState extends State<UserPage> {
         ),
         extendBody: true,
         bottomNavigationBar: ForgebaseCrystalNavigationBar(
-          currentIndex: _SelectedTab.values.indexOf(_selectedTab),
+          currentIndex: NavTab.values.indexOf(_selectedTab),
           onTap: _onTapChange,
         ),
       ),

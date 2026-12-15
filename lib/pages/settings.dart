@@ -9,7 +9,6 @@ import 'package:forgebase/utils/language.dart';
 import 'package:forgebase/utils/translate.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-enum _SelectedTab { home, user, settings }
 
 class SettingsPage extends StatefulWidget {
   const SettingsPage({super.key});
@@ -162,14 +161,14 @@ class _SettingsPageState extends State<SettingsPage> {
 
   @override
   Widget build(BuildContext context) {
-    _SelectedTab _selectedTab = _SelectedTab.settings;
+    NavTab _selectedTab = NavTab.settings;
 
     void _onTapChange(int index) {
       setState(() {
-        _selectedTab = _SelectedTab.values[index];
+        _selectedTab = NavTab.values[index];
       });
 
-      Navigator.pushNamed(context, '/${_SelectedTab.values[index].name}');
+      Navigator.pushNamed(context, '/${NavTab.values[index].name}');
     }
 
     return Scaffold(
@@ -278,7 +277,7 @@ class _SettingsPageState extends State<SettingsPage> {
       ),
       extendBody: true,
       bottomNavigationBar: ForgebaseCrystalNavigationBar(
-        currentIndex: _SelectedTab.values.indexOf(_selectedTab),
+        currentIndex: NavTab.values.indexOf(_selectedTab),
         onTap: _onTapChange,
       ),
     );

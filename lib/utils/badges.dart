@@ -19,7 +19,7 @@ enum BadgeTier {
 enum ForgeBadge {
   decks('decks', [10, 50, 150], true),
   sas('sas', [325, 375, 425], true),
-  tournament('tournament', [10, 50, 200], false),
+  tournament('tournament', [10, 50, 200], true),
   gas('gas', [], false),
   trades('trades', [1, 10, 50], false),
   sales('sales', [1, 10, 50], false);
@@ -42,9 +42,16 @@ enum ForgeBadge {
 }
 
 class BadgeStats {
-  const BadgeStats({required this.deckCount, required this.sasTop5});
+  const BadgeStats({
+    required this.deckCount,
+    required this.sasTop5,
+    this.tournamentPoints = 0,
+  });
 
-  factory BadgeStats.fromDecks(Iterable<Map<dynamic, dynamic>> decks) {
+  factory BadgeStats.fromDecks(
+    Iterable<Map<dynamic, dynamic>> decks, {
+    int tournamentPoints = 0,
+  }) {
     final sasValues = <num>[];
     var count = 0;
     for (final deck in decks) {
@@ -54,11 +61,16 @@ class BadgeStats {
     }
     sasValues.sort((a, b) => b.compareTo(a));
     final top = sasValues.take(5).fold<num>(0, (sum, value) => sum + value);
-    return BadgeStats(deckCount: count, sasTop5: top.round());
+    return BadgeStats(
+      deckCount: count,
+      sasTop5: top.round(),
+      tournamentPoints: tournamentPoints,
+    );
   }
 
   final int deckCount;
   final int sasTop5;
+  final int tournamentPoints;
 
   int value(ForgeBadge badge) {
     switch (badge) {
@@ -66,6 +78,8 @@ class BadgeStats {
         return deckCount;
       case ForgeBadge.sas:
         return sasTop5;
+      case ForgeBadge.tournament:
+        return tournamentPoints;
       default:
         return 0;
     }

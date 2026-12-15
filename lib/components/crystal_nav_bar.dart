@@ -3,6 +3,15 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:forgebase/utils/translate.dart';
 
+enum NavTab {
+  home,
+  tournaments,
+  user,
+  settings;
+
+  String get route => '/$name';
+}
+
 class ForgebaseCrystalNavigationBar extends StatelessWidget {
   final int currentIndex;
   final ValueChanged<int> onTap;
@@ -20,6 +29,7 @@ class ForgebaseCrystalNavigationBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final items = [
       (Icons.home_outlined, translate('NAV.HOME')),
+      (Icons.emoji_events_outlined, translate('NAV.TOURNAMENTS')),
       (Icons.person_outline, translate('NAV.USER')),
       (Icons.settings_outlined, translate('NAV.SETTINGS')),
     ];
