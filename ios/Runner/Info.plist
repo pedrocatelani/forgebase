@@ -47,5 +47,22 @@
 		<true/>
 		<key>UIStatusBarHidden</key>
 		<false/>
+		<key>GIDClientID</key>
+		<string>355471257330-bus4f7ounkuvnqr6o64nettud352ljuh.apps.googleusercontent.com</string>
+		<key>CFBundleURLTypes</key>
+		<array>
+			<dict>
+				<key>CFBundleTypeRole</key>
+				<string>Editor</string>
+				<key>CFBundleURLSchemes</key>
+				<array>
+					<string>com.googleusercontent.apps.355471257330-bus4f7ounkuvnqr6o64nettud352ljuh</string>
+				</array>
+			</dict>
+		</array>
+		<key>NSCameraUsageDescription</key>
+		<string>O ForgeBase usa a câmera para ler o QR code da carta de identidade do deck.</string>
+		<key>NSPhotoLibraryUsageDescription</key>
+		<string>O ForgeBase acessa suas fotos para você escolher a imagem do perfil.</string>
 	</dict>
 </plist>

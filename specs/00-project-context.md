@@ -51,13 +51,14 @@ Começou em 14/04/2025 como projeto de faculdade (Fatec São José do Rio Preto)
 ## 3. Stack
 
 - **Flutter / Dart** (SDK `^3.7.0`), tema escuro próprio (`geistoidTheme` em `lib/pages/forgebase.dart`).
-- **Firebase**: projeto `forgebase-88b12`, com Auth (e-mail/senha e Google, via `google_sign_in`) e Cloud Firestore. Só a plataforma **Android** está configurada (`firebase.json`, `firebase_options.dart`).
-- **Plataformas-alvo**: hoje só **Android**. Há plano de uma versão **Windows**: evite APIs ou plugins exclusivos de mobile quando houver alternativa multiplataforma, e isole o que for exclusivo (scanner, câmera, WebView).
+- **Firebase**: projeto `forgebase-88b12`, com Auth (e-mail/senha e Google, via `google_sign_in`) e Cloud Firestore. As plataformas **Android** e **iOS** estão configuradas (`firebase.json`, `firebase_options.dart`).
+- **Plataformas-alvo**: **Android** e **iOS**. O iOS é compilado só pelo CI (IPA não assinado, spec 11), para sideload dos testadores. Há plano de uma versão **Windows**: evite APIs ou plugins exclusivos de mobile quando houver alternativa multiplataforma, e isole o que for exclusivo (scanner, câmera, WebView).
 - **HTTP**: pacote `http` para chamar a DoK.
 - **i18n**: `easy_localization`, com `pt-BR` (padrão e fallback), `en` e `es`.
 - **UI**: `carousel_slider`, `iconly`, `flutter_svg` (ícones de estatística em SVG), `google_fonts` (Cinzel nos títulos).
 - **Dispositivo**: `mobile_scanner` 7.x (QR; a dependência `camera` foi removida, nada a importava), `image_picker` (foto de perfil), `webview_flutter` (Master Vault), `url_launcher`.
 - Android: `applicationId = com.example.forgebase`, `minSdk = 23`. Kotlin 2.1.0, AGP 8.9.1 e Gradle 8.11.1 (exigidos pelo `mobile_scanner` 7.x). O ML Kit usa a variante *unbundled* (`dev.steenbakker.mobile_scanner.useUnbundled=true` em `android/gradle.properties`), porque a variante embutida traz `libbarhopper_v3.so` com alinhamento de 4 KB; o modelo é baixado pelo Google Play Services. Todas as `.so` do APK de release arm64 precisam ter LOAD alinhado a 16 KB (Android 15+).
+- iOS: bundle id `com.example.forgebase`, deployment target 13.0, `ios/Podfile` versionado. Não há Mac local: o build só roda no CI (GitHub Actions, Flutter 3.29.0).
 
 ---
 
@@ -364,7 +365,7 @@ Registrados para que nenhuma implementação piore estes pontos sem perceber. Co
 ## 10. Decisões e questões em aberto
 
 ### Decididas (2026-12-04)
-- Plataforma atual: Android. Windows planejado.
+- Plataforma atual: Android (e iOS para builds de teste). Windows planejado.
 - Login com Google e integração com a GAS estão no roadmap: não remover os pontos de entrada. (Challonge e Chains: ver as decisões de 2026-12-14.)
 - Regras do Firestore versionadas em `firestore.rules`. Ainda não há índices compostos.
 - DoK: sem limite global de requisições; alguns endpoints limitam por API Key.
