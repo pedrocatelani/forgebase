@@ -4,14 +4,6 @@ on:
   workflow_dispatch:
   push:
     branches: [master]
-  pull_request:
-    branches: [master]
-    paths:
-      - 'ios/**'
-      - 'pubspec.yaml'
-      - 'pubspec.lock'
-      - 'lib/firebase_options.dart'
-      - '.github/workflows/ios-build.yml'
 
 concurrency:
   group: ios-build-${{ github.ref }}

@@ -33,7 +33,7 @@ O projeto iOS existia, mas nunca tinha sido compilado, porque o desenvolvimento 
 - `Debug.xcconfig` e `Release.xcconfig` passam a incluir os xcconfig do CocoaPods.
 
 ### Workflow `.github/workflows/ios-build.yml`
-- Gatilhos: execução manual (`workflow_dispatch`), push na `master` e PRs para a `master` que mexam em `ios/`, `pubspec.*`, `firebase_options.dart` ou no próprio workflow. A execução manual só aparece depois que o arquivo chega à `master`.
+- Gatilhos: push na `master` (inclui o merge de PRs) e execução manual (`workflow_dispatch`, que só aparece depois que o arquivo chega à `master`). PRs não disparam o build, para não compilar duas vezes.
 - Runner `macos-latest`, Flutter fixado na **3.29.0**, a mesma versão usada localmente.
 - `flutter build ios --release --no-codesign`, com o build number igual ao `github.run_number`.
 - Monta o `.ipa` (`Payload/Runner.app` compactado) e o publica como artefato `forgebase-ios-unsigned`, com retenção de 30 dias.
@@ -56,7 +56,7 @@ Para uma distribuição sem essas limitações (TestFlight ou Ad Hoc), é precis
 
 ## Validação (dev)
 
-1. Abrir o PR desta branch: o workflow roda sozinho. Confirmar que ele termina verde e gera o artefato.
+1. Confirmar que o workflow termina verde e gera o artefato. A validação foi feita no PR #42, antes da remoção do gatilho de PR: build verde em 24 min e artefato de ~24 MB.
 2. Instalar o `.ipa` num iPhone via Sideloadly ou AltStore e testar:
    - abertura do app e splash;
    - login por e-mail e login com Google;
