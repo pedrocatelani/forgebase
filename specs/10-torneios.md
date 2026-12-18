@@ -187,6 +187,74 @@ O status das mesas usa texto e cor juntos: Jogando, Aguarda confirmação, Confi
 - Clipboard (`Clipboard.setData`) para o código e a chave Pix; nenhum pacote novo.
 - Traduções: seção nova `TOURNAMENT` e `NAV.TOURNAMENTS`, nos três idiomas.
 
+## Adendo: deck do selado
+
+Pedido do card [Telas de torneio](https://trello.com/c/PgczoPdc/9-telas-de-torneio), já com o protótipo aprovado (linha "Selado: deck do torneio e ícone" do canvas). No selado, cada jogador abre um deck lacrado no início do torneio. Por isso um deck participa de **um único** selado na vida.
+
+### Regras
+
+- **Pendência.** Quando um torneio selado é encerrado, todo jogador **com conta** fica com a pendência "Registre o deck que você abriu" até vincular um deck. Isso inclui o organizador, se ele jogou. Jogadores sem conta ficam de fora, e o organizador não registra deck por ninguém. A pendência não expira.
+- **Onde aparece.** Na tela do torneio encerrado (`/tournament`) e, como atalho, no card do torneio na lista (`/tournaments`).
+- **Como resolver.** Escaneando o QR code ou digitando o ID. O deck é importado pelo fluxo de hoje (scanner → Master Vault → DoK) e vinculado ao jogador.
+- **Trocar o deck.** O jogador pode trocar o deck depois (por exemplo, se registrou o errado). O vínculo antigo é desfeito no mesmo lote.
+- **Um deck, um selado.** Um deck já vinculado a qualquer selado não pode ser vinculado de novo.
+- **Dono do deck.** Se o deck já é de outro usuário no app, ele é vinculado ao torneio, mas o dono não muda. Se está abandonado ou não existe no app, entra em Meus decks como hoje.
+- **Ícone na página do deck.** O ícone fica ao lado do nome e segue a colocação: 1º lugar Æmber negro, 2º e 3º Æmber, demais Não forjado. Usa os SVGs da badge Torneios (`tournament_{dark_aember|aember|unforged}.svg`). Tocar no ícone leva à seção "Torneio selado", que mostra torneio, data, jogadores, campanha V–D e colocação. Um deck que não veio de selado não mostra nada.
+
+### Dados
+
+O vínculo não fica em `decks/{vaulId}`, porque `insertDeck` regrava o documento inteiro (`set` sem merge) ao reconstruir, sincronizar com a DoK ou reivindicar um deck. Fica numa coleção própria:
+
+`sealed_decks/{vaulId}`
+
+| Campo | Tipo | Notas |
+|---|---|---|
+| `code` | string | Código do torneio |
+| `name` | string | Nome do torneio no momento do vínculo |
+| `uid` | string | Jogador que vinculou (é o `pid` em `players`) |
+| `place` | número | Colocação final (1 = campeão), calculada por `computeStandings` |
+| `wins`, `losses` | número | Campanha |
+| `players` | número | Total de inscritos |
+| `date` | timestamp | Data do torneio (se o torneio não tem data, a de criação) |
+| `linked_at` | timestamp | `request.time` |
+
+O `deck_id`, `deck_name`, `deck_expansion` e `deck_sas` de `tournaments/{code}/players/{uid}` passam a ser preenchidos depois do encerramento.
+
+O vínculo é gravado num único `WriteBatch`:
+1. cria `sealed_decks/{novo}`;
+2. atualiza o jogador;
+3. apaga `sealed_decks/{antigo}`, se havia outro deck.
+
+### Regras do Firestore
+
+- **`sealed_decks/{deckId}`**
+  - Leitura por quem está logado.
+  - Criação: só pelo próprio `uid`, com o conjunto exato de campos, e só se:
+    - o torneio está `finished` e é `sealed`;
+    - `getAfter(players/{uid}).deck_id == deckId`.
+  - Sem `update`.
+  - Apagar: só o próprio `uid`, e só se `getAfter(players/{uid}).deck_id != deckId`, ou seja, numa troca.
+  - A unicidade vem do ID do documento: criar um documento que já existe é um `update`, que é negado.
+- **`players/{pid}`**: nova permissão para o próprio jogador (`pid == uid == auth.uid`), em torneio `finished` e `sealed`. Ele só pode mudar os campos de deck, e o novo `deck_id` precisa ter `getAfter(sealed_decks/{deck_id})` com o mesmo `code` e o mesmo `uid`.
+- **Limite conhecido.** A colocação e a campanha vêm do cliente; as regras não recalculam a classificação.
+
+### Telas e código
+
+- **`/tournament` (finished, selado)**
+  - Card dourado da pendência com "Escanear deck" e "Digitar ID". Depois do vínculo, vira um card verde com o ícone, o deck e o botão "Trocar".
+  - Seção "Decks do selado", com cada jogador, o deck ou "Pendente" e o contador "x de y registrados".
+- **`/tournaments`**: no card do selado encerrado com pendência, uma faixa "Registre seu deck · Escanear" que abre o torneio.
+- **`/camera` em modo torneio**
+  - Recebe `SealedScanArgs(code, name, place, openManual)`; o botão de confirmação leva a `/mastervault` com `SealedVaultArgs(id, sealed)`.
+  - Mostra o cabeçalho com o nome do torneio e esconde a navbar.
+  - O diálogo "Deck encontrado!" avisa qual ícone o deck vai ganhar.
+  - "Digitar ID" na tela do torneio abre o scanner com o diálogo de ID já aberto.
+- **`/mastervault` em modo torneio**
+  1. Ao salvar, recusa se já existe um `sealed_decks/{id}` de outro jogador ou de outro torneio.
+  2. Importa o deck com `saveDeck` só quando ele não existe ou está abandonado.
+  3. Faz o vínculo (`linkSealedDeck`: recalcula colocação e campanha, e recusa com `TOURNAMENT.SEALED_DECK_USED` se o deck já está em outro selado) e volta para `/tournament` com `popUntil`.
+- **`/deck`**: lê `sealed_decks/{id}`. Se existir, mostra o ícone ao lado do nome e a seção "Torneio selado".
+
 ## Fora do escopo
 
 - Top cut, eliminação simples, 2LO e partidas melhor de 3.
@@ -242,3 +310,14 @@ Pendentes (precisam de outra conta ou de mais contas):
 - [ ] Entrar por código com outra conta.
 - [ ] Oponente com conta confirma; contestar e organizador decidir.
 - [ ] Torneio com 4+ contas e 3+ rodadas: pontos no pódio, `tournament_points` no perfil e badge Torneios.
+
+### Deck do selado (2026-12-18)
+
+Regras publicadas no `forgebase-88b12`. No aparelho, com o torneio "Teste Selado Claude" (`8VH96`: eu contra um jogador sem conta, 1 rodada):
+- A pendência aparece no torneio encerrado e, como faixa, na lista; ambas somem depois do vínculo.
+- "Digitar ID" → Master Vault → salvar: o deck é vinculado, o app volta ao torneio, e o card verde mostra Æmber negro (1º).
+- "Decks do selado" mostra 1 de 1 registrado e o jogador sem conta sem deck.
+- Página do deck: ícone ao lado do nome e seção "Torneio selado".
+- "Trocar" para outro deck e de volta funcionou nas duas direções: o vínculo antigo é apagado, e o deck que saiu fica sem ícone.
+- Ajustes feitos no teste: cor dos ícones dos botões da pendência; colocação ("2nd") quebrando linha em "Decks do selado"; botão "ID" do scanner atrás da barra de navegação do Android.
+- Não testado: leitura do QR pela câmera (a câmera estava coberta) e os ícones de Æmber (2º–3º) e Não forjado (4º+), que dependem de torneios com mais jogadores com conta.

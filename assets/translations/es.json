@@ -116,7 +116,8 @@
     "DECK_NOT_ADDED": "¡Mazo no añadido!",
     "ID": "ID",
     "WRITE_ID_HINT": "Ingrese el ID",
-    "WRITE_ID_TITLE": "¡Ingrese el ID!"
+    "WRITE_ID_TITLE": "¡Ingrese el ID!",
+    "DECK_FOUND_ID": "Mazo: {id}"
   },
   "DECK": {
     "ACTION": "Acción",
@@ -205,7 +206,15 @@
     "UPGRADE": "Mejora",
     "OPEN_ON_DOK": "Abrir en Decks of KeyForge",
     "OPEN_ON_DOK_HINT": "Mira las cartas y marca el mazo como tuyo en DoK para que entre en la sincronización.",
-    "OPEN_ON_DOK_ERROR": "No se pudo abrir Decks of KeyForge."
+    "OPEN_ON_DOK_ERROR": "No se pudo abrir Decks of KeyForge.",
+    "SEALED_TITLE": "Torneo sellado",
+    "SEALED_CHAMPION": "Campeón",
+    "SEALED_PODIUM": "Podio",
+    "SEALED_PLAYED": "Participó",
+    "SEALED_ICON_CHAMPION": "Campeón de torneo sellado",
+    "SEALED_ICON_PODIUM": "Podio de torneo sellado",
+    "SEALED_ICON_PLAYED": "Jugó un torneo sellado",
+    "SEALED_INFO": "{date} · {players} jugadores · {wins}–{losses}"
   },
   "MASTER_VAULT": {
     "ID_COPIED": "¡ID copiado!",
@@ -573,6 +582,30 @@
     "ERROR_NOT_OPEN": "Las inscripciones de este torneo ya están cerradas.",
     "ERROR_NOT_RUNNING": "El torneo no está en curso.",
     "ERROR_MIN_PLAYERS": "Se necesitan al menos 2 jugadores.",
-    "ERROR_ROUND_OPEN": "Todavía hay mesas sin confirmar."
+    "ERROR_ROUND_OPEN": "Todavía hay mesas sin confirmar.",
+    "SEALED_PENDING_TITLE": "Registra el mazo que abriste",
+    "SEALED_PENDING_TEXT": "Escanea el código QR de la carta de identidad del mazo o escribe el ID para vincularlo a este torneo.",
+    "SEALED_SCAN": "Escanear mazo",
+    "SEALED_TYPE_ID": "Escribir ID",
+    "SEALED_REGISTERED": "Mazo registrado · {place}",
+    "SEALED_CHANGE": "Cambiar mazo",
+    "SEALED_DECKS_TITLE": "Mazos del sellado",
+    "SEALED_DECKS_COUNT": "{done} de {total} registrados",
+    "SEALED_NOT_REGISTERED": "Aún no registró el mazo",
+    "SEALED_NO_ACCOUNT_ROW": "Sin cuenta: no registra mazo",
+    "SEALED_PENDING_PILL": "Pendiente",
+    "SEALED_YOU": "(tú)",
+    "SEALED_LIST_BANNER": "Registra tu mazo",
+    "SEALED_LIST_SCAN": "Escanear",
+    "SEALED_DECK_USED": "Este mazo ya está vinculado a un torneo sellado.",
+    "SEALED_LINKED": "Mazo vinculado al torneo.",
+    "SEALED_SCAN_TITLE": "Escanear mazo del torneo",
+    "SEALED_SCAN_SUBTITLE": "{name} · sellado",
+    "SEALED_SCAN_HINT": "Apunta la cámara al código QR de la carta de identidad del mazo que abriste.",
+    "SEALED_LINK_TEXT": "El mazo se vinculará al torneo {name}.",
+    "SEALED_NOTE_CHAMPION": "Como fuiste campeón, el mazo recibe el ícono de Æmber oscuro.",
+    "SEALED_NOTE_PODIUM": "Como quedaste en el podio, el mazo recibe el ícono de Æmber.",
+    "SEALED_NOTE_PLAYED": "Como participaste, el mazo recibe el ícono de Sin forjar.",
+    "PLACE_N": "{n}.º"
   }
 }

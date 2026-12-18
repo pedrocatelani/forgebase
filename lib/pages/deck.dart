@@ -2,19 +2,23 @@ import 'dart:math';
 
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:forgebase/components/badge_icon.dart';
 import 'package:forgebase/components/card_image_dialog.dart';
 import 'package:forgebase/components/crystal_nav_bar.dart';
 import 'package:forgebase/components/house_avatar.dart';
 import 'package:forgebase/components/profile_header.dart';
+import 'package:forgebase/components/sealed_deck_widgets.dart';
 import 'package:forgebase/components/stat_icon.dart';
+import 'package:forgebase/components/tournament_widgets.dart';
 import 'package:forgebase/utils/_firebase_collections.dart';
 import 'package:forgebase/utils/_get_info.dart';
+import 'package:forgebase/utils/badges.dart';
 import 'package:forgebase/utils/deck_format.dart';
 import 'package:forgebase/utils/navigation.dart';
+import 'package:forgebase/utils/tournaments.dart';
 import 'package:forgebase/utils/translate.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:url_launcher/url_launcher.dart';
-
 
 class DeckPage extends StatefulWidget {
   const DeckPage({super.key});
@@ -27,6 +31,8 @@ class _DeckPageState extends State<DeckPage> {
   Map<String, dynamic>? deckInfo;
   String _deckId = '';
   bool _rebuilding = false;
+  SealedDeck? _sealed;
+  final GlobalKey _sealedKey = GlobalKey();
 
   bool get _isOwner {
     final email = FirebaseAuth.instance.currentUser?.email;
@@ -41,6 +47,13 @@ class _DeckPageState extends State<DeckPage> {
     setState(() {
       deckInfo = result;
     });
+  }
+
+  Future<void> _loadSealed() async {
+    try {
+      final sealed = await TournamentService().sealedDeck(_deckId);
+      if (mounted) setState(() => _sealed = sealed);
+    } catch (_) {}
   }
 
   Future<void> _rebuild() async {
@@ -61,6 +74,7 @@ class _DeckPageState extends State<DeckPage> {
           ModalRoute.of(context)!.settings.arguments as Map<String, dynamic>;
       _deckId = args['id'];
       fetchDeckInfo(_deckId);
+      _loadSealed();
     });
   }
 
@@ -105,6 +119,10 @@ class _DeckPageState extends State<DeckPage> {
               _header(deck),
               const SizedBox(height: 16),
               _sasEquation(deck),
+              if (_sealed != null) ...[
+                const SizedBox(height: 28),
+                _sealedSection(_sealed!),
+              ],
               const SizedBox(height: 28),
               _sectionTitle('DECK.PROFILE'),
               const SizedBox(height: 12),
@@ -221,12 +239,21 @@ class _DeckPageState extends State<DeckPage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                '${deck['name'] ?? ''}',
-                style: GoogleFonts.cinzel(
-                  fontSize: 17,
-                  color: DeckColors.textTitle,
-                ),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: 8,
+                children: [
+                  Expanded(
+                    child: Text(
+                      '${deck['name'] ?? ''}',
+                      style: GoogleFonts.cinzel(
+                        fontSize: 17,
+                        color: DeckColors.textTitle,
+                      ),
+                    ),
+                  ),
+                  if (_sealed != null) _sealedIcon(_sealed!),
+                ],
               ),
               const SizedBox(height: 4),
               Text(
@@ -269,8 +296,151 @@ class _DeckPageState extends State<DeckPage> {
     );
   }
 
+  String _sealedRole(BadgeTier tier) => translate(switch (tier) {
+    BadgeTier.darkAember => 'DECK.SEALED_CHAMPION',
+    BadgeTier.aember => 'DECK.SEALED_PODIUM',
+    _ => 'DECK.SEALED_PLAYED',
+  });
+
+  Widget _sealedIcon(SealedDeck sealed) {
+    final tier = sealed.tier;
+    final label = translate(switch (tier) {
+      BadgeTier.darkAember => 'DECK.SEALED_ICON_CHAMPION',
+      BadgeTier.aember => 'DECK.SEALED_ICON_PODIUM',
+      _ => 'DECK.SEALED_ICON_PLAYED',
+    });
+    void scroll() {
+      final target = _sealedKey.currentContext;
+      if (target == null) return;
+      Scrollable.ensureVisible(
+        target,
+        duration: const Duration(milliseconds: 300),
+        curve: Curves.easeOut,
+      );
+    }
+
+    return Tooltip(
+      message: label,
+      child: Semantics(
+        button: true,
+        label: label,
+        excludeSemantics: true,
+        onTap: scroll,
+        child: Material(
+          color: sealedTierBackground(tier),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+            side: BorderSide(color: sealedTierBorder(tier), width: 2),
+          ),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(12),
+            onTap: scroll,
+            child: Padding(
+              padding: const EdgeInsets.all(6),
+              child: BadgeIcon(
+                badge: ForgeBadge.tournament,
+                tier: tier,
+                width: 40,
+                decorative: true,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _sealedSection(SealedDeck sealed) {
+    final tier = sealed.tier;
+    final info = translate(
+      'DECK.SEALED_INFO',
+      namedArgs: {
+        'date':
+            sealed.date == null ? '' : formatShortDate(context, sealed.date!),
+        'players': '${sealed.players}',
+        'wins': '${sealed.wins}',
+        'losses': '${sealed.losses}',
+      },
+    );
+    return Column(
+      key: _sealedKey,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 12,
+      children: [
+        Row(
+          children: [
+            Expanded(child: _sectionTitle('DECK.SEALED_TITLE')),
+            Text(
+              _sealedRole(tier),
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.bold,
+                color: sealedTierText(tier),
+              ),
+            ),
+          ],
+        ),
+        Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: sealedTierBackground(tier),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: sealedTierBorder(tier), width: 2),
+          ),
+          child: Row(
+            spacing: 12,
+            children: [
+              BadgeIcon(
+                badge: ForgeBadge.tournament,
+                tier: tier,
+                width: 34,
+                decorative: true,
+              ),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: 2,
+                  children: [
+                    Text(
+                      sealed.name,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 15,
+                      ),
+                    ),
+                    Text(
+                      info,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: DeckColors.textMuted,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Semantics(
+                label: sealedPlaceLabel(sealed.place),
+                child: ExcludeSemantics(
+                  child: Text(
+                    sealedPlaceLabel(sealed.place),
+                    style: GoogleFonts.cinzel(
+                      fontSize: 24,
+                      fontWeight: FontWeight.bold,
+                      color: sealedTierText(tier),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
   Widget _ownerButton(String ownerUid, String ownerName) {
-    final name = ownerName.isEmpty ? translate('DECK.OWNER_UNKNOWN') : ownerName;
+    final name =
+        ownerName.isEmpty ? translate('DECK.OWNER_UNKNOWN') : ownerName;
     return Align(
       alignment: Alignment.centerLeft,
       child: Semantics(

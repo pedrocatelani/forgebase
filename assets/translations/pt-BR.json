@@ -116,7 +116,8 @@
     "DECK_NOT_ADDED": "Deck não adicionado!",
     "ID": "ID",
     "WRITE_ID_HINT": "Digite o ID",
-    "WRITE_ID_TITLE": "Insira o ID!"
+    "WRITE_ID_TITLE": "Insira o ID!",
+    "DECK_FOUND_ID": "Deck: {id}"
   },
   "DECK": {
     "ACTION": "Ação",
@@ -205,7 +206,15 @@
     "UPGRADE": "Melhoria",
     "OPEN_ON_DOK": "Abrir na Decks of KeyForge",
     "OPEN_ON_DOK_HINT": "Veja as cartas e marque o deck como seu na DoK para ele entrar na sincronização.",
-    "OPEN_ON_DOK_ERROR": "Não foi possível abrir a Decks of KeyForge."
+    "OPEN_ON_DOK_ERROR": "Não foi possível abrir a Decks of KeyForge.",
+    "SEALED_TITLE": "Torneio selado",
+    "SEALED_CHAMPION": "Campeão",
+    "SEALED_PODIUM": "Pódio",
+    "SEALED_PLAYED": "Participou",
+    "SEALED_ICON_CHAMPION": "Campeão de torneio selado",
+    "SEALED_ICON_PODIUM": "Pódio de torneio selado",
+    "SEALED_ICON_PLAYED": "Jogou torneio selado",
+    "SEALED_INFO": "{date} · {players} jogadores · {wins}–{losses}"
   },
   "MASTER_VAULT": {
     "ID_COPIED": "ID copiado!",
@@ -573,6 +582,30 @@
     "ERROR_NOT_OPEN": "As inscrições deste torneio já foram encerradas.",
     "ERROR_NOT_RUNNING": "O torneio não está em andamento.",
     "ERROR_MIN_PLAYERS": "São necessários ao menos 2 jogadores.",
-    "ERROR_ROUND_OPEN": "Ainda há mesas sem confirmação."
+    "ERROR_ROUND_OPEN": "Ainda há mesas sem confirmação.",
+    "SEALED_PENDING_TITLE": "Registre o deck que você abriu",
+    "SEALED_PENDING_TEXT": "Escaneie o QR code da carta de identidade do deck ou digite o ID para vinculá-lo a este torneio.",
+    "SEALED_SCAN": "Escanear deck",
+    "SEALED_TYPE_ID": "Digitar ID",
+    "SEALED_REGISTERED": "Deck registrado · {place}",
+    "SEALED_CHANGE": "Trocar deck",
+    "SEALED_DECKS_TITLE": "Decks do selado",
+    "SEALED_DECKS_COUNT": "{done} de {total} registrados",
+    "SEALED_NOT_REGISTERED": "Ainda não registrou o deck",
+    "SEALED_NO_ACCOUNT_ROW": "Sem conta: não registra deck",
+    "SEALED_PENDING_PILL": "Pendente",
+    "SEALED_YOU": "(você)",
+    "SEALED_LIST_BANNER": "Registre seu deck",
+    "SEALED_LIST_SCAN": "Escanear",
+    "SEALED_DECK_USED": "Este deck já está vinculado a um torneio selado.",
+    "SEALED_LINKED": "Deck vinculado ao torneio.",
+    "SEALED_SCAN_TITLE": "Escanear deck do torneio",
+    "SEALED_SCAN_SUBTITLE": "{name} · selado",
+    "SEALED_SCAN_HINT": "Aponte a câmera para o QR code da carta de identidade do deck que você abriu.",
+    "SEALED_LINK_TEXT": "O deck será vinculado ao torneio {name}.",
+    "SEALED_NOTE_CHAMPION": "Como você foi campeão, o deck ganha o ícone de Æmber negro.",
+    "SEALED_NOTE_PODIUM": "Como você ficou no pódio, o deck ganha o ícone de Æmber.",
+    "SEALED_NOTE_PLAYED": "Como você participou, o deck ganha o ícone de Não forjado.",
+    "PLACE_N": "{n}º"
   }
 }

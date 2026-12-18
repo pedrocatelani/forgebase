@@ -219,7 +219,14 @@ service cloud.firestore {
                 || (tournamentData(code).status == 'running'
                   && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['dropped'])
                   && resource.data.dropped == false
-                  && request.resource.data.dropped == true))));
+                  && request.resource.data.dropped == true)
+                || (pid == request.auth.uid
+                  && tournamentData(code).status == 'finished'
+                  && tournamentData(code).sealed
+                  && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['deck_id', 'deck_name', 'deck_expansion', 'deck_sas'])
+                  && request.resource.data.deck_id != ''
+                  && getAfter(/databases/$(database)/documents/sealed_decks/$(request.resource.data.deck_id)).data.code == code
+                  && getAfter(/databases/$(database)/documents/sealed_decks/$(request.resource.data.deck_id)).data.uid == request.auth.uid))));
 
         allow delete: if signedIn()
           && tournamentData(code).status == 'open'
@@ -299,6 +306,32 @@ service cloud.firestore {
           && tournamentData(code).status == 'running'
           && (organizerMatchUpdate() || participantReport() || participantConfirm());
       }
+    }
+
+    match /sealed_decks/{deckId} {
+      allow read: if signedIn();
+
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['code', 'name', 'uid', 'place', 'wins', 'losses', 'players', 'date', 'linked_at'])
+        && request.resource.data.keys().hasAll(['code', 'name', 'uid', 'place', 'wins', 'losses', 'players', 'date', 'linked_at'])
+        && request.resource.data.code is string && request.resource.data.code.matches('[A-HJ-NP-Z2-9]{5}')
+        && request.resource.data.name is string && request.resource.data.name.size() <= 60
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.place is int && request.resource.data.place >= 1
+        && request.resource.data.wins is int && request.resource.data.wins >= 0
+        && request.resource.data.losses is int && request.resource.data.losses >= 0
+        && request.resource.data.players is int && request.resource.data.players >= 1
+        && request.resource.data.date is timestamp
+        && request.resource.data.linked_at == request.time
+        && tournamentData(request.resource.data.code).status == 'finished'
+        && tournamentData(request.resource.data.code).sealed == true
+        && getAfter(/databases/$(database)/documents/tournaments/$(request.resource.data.code)/players/$(request.auth.uid)).data.deck_id == deckId;
+
+      allow update: if false;
+
+      allow delete: if signedIn()
+        && resource.data.uid == request.auth.uid
+        && getAfter(/databases/$(database)/documents/tournaments/$(resource.data.code)/players/$(request.auth.uid)).data.deck_id != deckId;
     }
 
     match /feedbacks/{feedbackId} {

@@ -9,6 +9,7 @@ import 'package:forgebase/components/fee_card.dart';
 import 'package:forgebase/components/match_card.dart';
 import 'package:forgebase/components/profile_header.dart';
 import 'package:forgebase/components/report_sheet.dart';
+import 'package:forgebase/components/sealed_deck_widgets.dart';
 import 'package:forgebase/components/standings_table.dart';
 import 'package:forgebase/components/tournament_widgets.dart';
 import 'package:forgebase/utils/_firebase_collections.dart';
@@ -996,7 +997,23 @@ class _TournamentPageState extends State<TournamentPage> {
     final standings = _standings;
     final accounts = _players.where((p) => p.hasAccount).length;
     final myPoints = _uid == null ? null : t.awards[_uid];
+    final me = _me;
+    int? myPlace;
+    for (final s in standings) {
+      if (me != null && s.player.id == me.id) myPlace = s.rank;
+    }
     return [
+      if (t.sealed && me != null && me.hasAccount && myPlace != null)
+        me.hasDeck
+            ? SealedLinkedCard(
+              player: me,
+              place: myPlace,
+              onChange: () => _scanSealed(t, myPlace!, false),
+            )
+            : SealedPendingCard(
+              onScan: () => _scanSealed(t, myPlace!, false),
+              onManual: () => _scanSealed(t, myPlace!, true),
+            ),
       _podium(standings, t.awards),
       if (myPoints != null) _myPoints(myPoints),
       TCard(
@@ -1016,7 +1033,27 @@ class _TournamentPageState extends State<TournamentPage> {
         ),
       ),
       StandingsTable(standings: standings, awards: t.awards, myUid: _uid),
+      if (t.sealed)
+        SealedDecksSection(
+          standings: standings,
+          players: _players,
+          myUid: _uid,
+          thumbs: _thumbs,
+        ),
     ];
+  }
+
+  void _scanSealed(Tournament t, int place, bool manual) {
+    Navigator.pushNamed(
+      context,
+      '/camera',
+      arguments: SealedScanArgs(
+        code: t.code,
+        name: t.name,
+        place: place,
+        openManual: manual,
+      ),
+    );
   }
 
   Widget _myPoints(int points) {
