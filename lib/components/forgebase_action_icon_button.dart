@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:forgebase/theme/forge_theme.dart';
 
 class ForgebaseActionIconButton extends StatelessWidget {
   final IconData icon;
   final String tooltip;
   final VoidCallback? onPressed;
-  final Color backgroundColor;
+  final Color? backgroundColor;
   final Color foregroundColor;
 
   const ForgebaseActionIconButton({
@@ -12,7 +13,7 @@ class ForgebaseActionIconButton extends StatelessWidget {
     required this.icon,
     required this.tooltip,
     required this.onPressed,
-    this.backgroundColor = const Color.fromARGB(255, 138, 16, 159),
+    this.backgroundColor,
     this.foregroundColor = Colors.white,
   });
 
@@ -21,7 +22,7 @@ class ForgebaseActionIconButton extends StatelessWidget {
     return IconButton(
       tooltip: tooltip,
       style: IconButton.styleFrom(
-        backgroundColor: backgroundColor,
+        backgroundColor: backgroundColor ?? context.fb.action,
         foregroundColor: foregroundColor,
       ),
       icon: Icon(icon),

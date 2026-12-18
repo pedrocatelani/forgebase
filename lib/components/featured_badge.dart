@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:forgebase/components/badge_icon.dart';
+import 'package:forgebase/theme/forge_theme.dart';
 import 'package:forgebase/utils/badges.dart';
-import 'package:forgebase/utils/deck_format.dart';
 import 'package:forgebase/utils/translate.dart';
 
 class FeaturedBadge extends StatelessWidget {
@@ -48,10 +48,10 @@ class FeaturedBadge extends StatelessWidget {
                       translate(badge.nameKey),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.bold,
-                        color: DeckColors.textPrimary,
+                        color: context.fb.text,
                       ),
                     ),
                     Text(
@@ -64,11 +64,7 @@ class FeaturedBadge extends StatelessWidget {
                 ),
               ),
               if (showEdit)
-                const Icon(
-                  Icons.edit_outlined,
-                  size: 15,
-                  color: Color(0xFFB692F6),
-                ),
+                Icon(Icons.edit_outlined, size: 15, color: context.fb.primary),
             ],
           ),
         ),

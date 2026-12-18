@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:forgebase/theme/forge_theme.dart';
 import 'package:forgebase/components/background.dart';
 import 'package:forgebase/utils/_firebase_collections.dart';
 import 'package:forgebase/utils/feedback_category.dart';
@@ -135,15 +136,15 @@ class _AdminFeedbacksPageState extends State<AdminFeedbacksPage> {
       selected: selected,
       onSelected: (_) => _setFilter(value),
       showCheckmark: false,
-      selectedColor: const Color(0xFFB692F6),
-      backgroundColor: const Color(0xFF1C1B22).withValues(alpha: 0.4),
+      selectedColor: context.fb.primary,
+      backgroundColor: context.fb.base.withValues(alpha: 0.4),
       side: BorderSide(
-        color: selected ? const Color(0xFFB692F6) : const Color(0xFF6E6A80),
+        color: selected ? context.fb.primary : context.fb.divider,
       ),
       labelStyle: TextStyle(
         fontSize: 14,
         fontWeight: FontWeight.w500,
-        color: selected ? const Color(0xFF1C1B22) : Colors.white,
+        color: selected ? context.fb.base : Colors.white,
       ),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
       materialTapTargetSize: MaterialTapTargetSize.padded,
@@ -159,7 +160,7 @@ class _AdminFeedbacksPageState extends State<AdminFeedbacksPage> {
     final name = (data['user_name'] ?? '').toString();
 
     return Material(
-      color: const Color(0xFF2A2930),
+      color: context.fb.surface,
       borderRadius: BorderRadius.circular(18),
       child: InkWell(
         borderRadius: BorderRadius.circular(18),
@@ -179,10 +180,7 @@ class _AdminFeedbacksPageState extends State<AdminFeedbacksPage> {
                       created is Timestamp
                           ? formatFeedbackDate(created.toDate())
                           : '',
-                      style: const TextStyle(
-                        fontSize: 12,
-                        color: Color(0xFFB7B2C6),
-                      ),
+                      style: TextStyle(fontSize: 12, color: context.fb.muted),
                     ),
                   ),
                   if (isNew)
@@ -220,10 +218,10 @@ class _AdminFeedbacksPageState extends State<AdminFeedbacksPage> {
                 (data['message'] ?? '').toString(),
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 14,
                   height: 1.4,
-                  color: Color(0xFFD4CFE2),
+                  color: context.fb.muted,
                 ),
               ),
             ],
@@ -248,7 +246,7 @@ class _AdminFeedbacksPageState extends State<AdminFeedbacksPage> {
           children: [
             Text(
               translate('FEEDBACK.LOAD_ERROR'),
-              style: const TextStyle(color: Color(0xFFB7B2C6)),
+              style: TextStyle(color: context.fb.muted),
             ),
             OutlinedButton(
               onPressed: _reload,
@@ -264,7 +262,7 @@ class _AdminFeedbacksPageState extends State<AdminFeedbacksPage> {
         child: Text(
           translate('FEEDBACK.EMPTY'),
           textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 15, color: Color(0xFFB7B2C6)),
+          style: TextStyle(fontSize: 15, color: context.fb.muted),
         ),
       );
     }
@@ -280,7 +278,7 @@ class _AdminFeedbacksPageState extends State<AdminFeedbacksPage> {
               onPressed: _isLoadingMore ? null : _loadMore,
               style: OutlinedButton.styleFrom(
                 foregroundColor: Colors.white,
-                side: const BorderSide(color: Color(0xFF6E6A80)),
+                side: BorderSide(color: context.fb.divider),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(18),
                 ),
@@ -316,23 +314,23 @@ class _AdminFeedbacksPageState extends State<AdminFeedbacksPage> {
             margin: const EdgeInsets.only(right: 16),
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
             decoration: BoxDecoration(
-              color: const Color(0xFF1C1B22).withValues(alpha: 0.55),
+              color: context.fb.base.withValues(alpha: 0.55),
               borderRadius: BorderRadius.circular(12),
             ),
             child: Row(
               spacing: 4,
               children: [
-                const Icon(
+                Icon(
                   Icons.shield_outlined,
                   size: 14,
-                  color: Color(0xFFB692F6),
+                  color: context.fb.primary,
                 ),
                 Text(
                   translate('FEEDBACK.ADMIN_BADGE'),
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w500,
-                    color: Color(0xFFB692F6),
+                    color: context.fb.primary,
                   ),
                 ),
               ],
@@ -391,17 +389,13 @@ class CategoryBadge extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         spacing: 4,
         children: [
-          Icon(
-            category.icon,
-            size: small ? 13 : 15,
-            color: const Color(0xFF1C1B22),
-          ),
+          Icon(category.icon, size: small ? 13 : 15, color: context.fb.base),
           Text(
             translate(category.labelKey),
             style: TextStyle(
               fontSize: small ? 12 : 13,
               fontWeight: FontWeight.w700,
-              color: const Color(0xFF1C1B22),
+              color: context.fb.base,
             ),
           ),
         ],

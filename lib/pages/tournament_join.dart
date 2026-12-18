@@ -1,6 +1,7 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:forgebase/theme/forge_theme.dart';
 import 'package:forgebase/components/background.dart';
 import 'package:forgebase/components/deck_picker_sheet.dart';
 import 'package:forgebase/components/fee_card.dart';
@@ -119,7 +120,7 @@ class _TournamentJoinPageState extends State<TournamentJoinPage> {
                       Expanded(
                         child: Text(
                           translate('TOURNAMENT.JOIN_TITLE'),
-                          style: titleStyle(20),
+                          style: titleStyle(20, context.fb.title),
                         ),
                       ),
                     ],
@@ -135,9 +136,9 @@ class _TournamentJoinPageState extends State<TournamentJoinPage> {
                         children: [
                           Text(
                             translate('TOURNAMENT.JOIN_CODE_LABEL'),
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontWeight: FontWeight.bold,
-                              color: TColors.muted,
+                              color: context.fb.muted,
                             ),
                           ),
                           TextField(
@@ -159,12 +160,13 @@ class _TournamentJoinPageState extends State<TournamentJoinPage> {
                               color: TColors.gold,
                             ),
                             decoration: tFieldDecoration(
+                              context,
                               hint: 'ABCDE',
                             ).copyWith(
                               hintStyle: GoogleFonts.cinzel(
                                 fontSize: 30,
                                 letterSpacing: 8,
-                                color: const Color(0xFF4A4660),
+                                color: context.fb.divider,
                               ),
                             ),
                           ),
@@ -188,7 +190,7 @@ class _TournamentJoinPageState extends State<TournamentJoinPage> {
         return [
           Text(
             translate('TOURNAMENT.JOIN_HINT'),
-            style: const TextStyle(color: TColors.muted),
+            style: TextStyle(color: context.fb.muted),
           ),
         ];
       case _Lookup.loading:
@@ -236,10 +238,10 @@ class _TournamentJoinPageState extends State<TournamentJoinPage> {
           crossAxisAlignment: CrossAxisAlignment.start,
           spacing: 6,
           children: [
-            Text(t.name, style: titleStyle(18)),
+            Text(t.name, style: titleStyle(18, context.fb.title)),
             Text(
               details,
-              style: const TextStyle(fontSize: 13, color: TColors.muted),
+              style: TextStyle(fontSize: 13, color: context.fb.muted),
             ),
             if (t.sealed)
               TPill(
@@ -291,11 +293,11 @@ class _TournamentJoinPageState extends State<TournamentJoinPage> {
         ),
         Text(
           translate('TOURNAMENT.YOUR_DECK_HINT'),
-          style: const TextStyle(fontSize: 13, color: TColors.muted),
+          style: TextStyle(fontSize: 13, color: context.fb.muted),
         ),
         TCard(
           shadow: false,
-          borderColor: TColors.primary,
+          borderColor: context.fb.primary,
           padding: const EdgeInsets.all(10),
           child: Row(
             spacing: 12,
@@ -318,10 +320,7 @@ class _TournamentJoinPageState extends State<TournamentJoinPage> {
                     if (deck != null)
                       Text(
                         formatExpansion('${deck['expansion'] ?? ''}'),
-                        style: const TextStyle(
-                          fontSize: 12,
-                          color: DeckColors.textMuted,
-                        ),
+                        style: TextStyle(fontSize: 12, color: context.fb.muted),
                       ),
                   ],
                 ),
@@ -330,8 +329,8 @@ class _TournamentJoinPageState extends State<TournamentJoinPage> {
                 onPressed: _pickDeck,
                 style: TextButton.styleFrom(
                   minimumSize: const Size(44, 44),
-                  backgroundColor: TColors.chip,
-                  foregroundColor: DeckColors.textPrimary,
+                  backgroundColor: context.fb.btn,
+                  foregroundColor: context.fb.text,
                 ),
                 child: Text(
                   translate(

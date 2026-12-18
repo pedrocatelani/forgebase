@@ -5,9 +5,10 @@ import 'package:forgebase/components/card.dart';
 import 'package:forgebase/components/profile_header.dart';
 import 'package:forgebase/components/search_dialog.dart';
 import 'package:forgebase/components/sort_bar.dart';
+import 'package:forgebase/pages/themes.dart';
+import 'package:forgebase/theme/forge_theme.dart';
 import 'package:forgebase/utils/_firebase_collections.dart';
 import 'package:forgebase/utils/badges.dart';
-import 'package:forgebase/utils/deck_format.dart';
 import 'package:forgebase/utils/navigation.dart';
 import 'package:forgebase/utils/tournaments.dart';
 import 'package:forgebase/utils/translate.dart';
@@ -32,6 +33,7 @@ class _PlayerPageState extends State<PlayerPage> {
   PublicProfile? _profile;
   List<Map<String, dynamic>> _decks = [];
   int _tournamentPoints = 0;
+  ThemeData? _ownerTheme;
   String orderBy = 'sas';
   bool desc = true;
 
@@ -80,7 +82,9 @@ class _PlayerPageState extends State<PlayerPage> {
       final snapshot = results[2] as QuerySnapshot<Map<String, dynamic>>;
       setState(() {
         _profile = profile;
-        _tournamentPoints = points >= 0 ? points : profile?.tournamentPoints ?? 0;
+        _ownerTheme = profile == null ? null : buildTheme(profile.theme);
+        _tournamentPoints =
+            points >= 0 ? points : profile?.tournamentPoints ?? 0;
         _decks =
             snapshot.docs
                 .map((doc) => doc.data())
@@ -103,6 +107,43 @@ class _PlayerPageState extends State<PlayerPage> {
     return desc ? -result : result;
   }
 
+  Widget _themeChip(ForgeTheme fb, HouseTheme theme) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(6, 4, 12, 4),
+      decoration: BoxDecoration(
+        color: fb.primary.withValues(alpha: 0.14),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: fb.primary.withValues(alpha: 0.45)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        spacing: 8,
+        children: [
+          ClipOval(
+            child: Image.asset(
+              theme.houseAsset!,
+              width: 22,
+              height: 22,
+              fit: BoxFit.cover,
+              errorBuilder: (_, _, _) => const SizedBox(width: 22, height: 22),
+            ),
+          ),
+          Text(
+            translate(
+              'PLAYER.THEME_CHIP',
+              namedArgs: {'name': themeName(theme)},
+            ),
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              color: fb.primary,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _backButton() {
     return IconButton(
       tooltip: translate('COMMON.BACK'),
@@ -112,7 +153,7 @@ class _PlayerPageState extends State<PlayerPage> {
     );
   }
 
-  Widget _message(String key, {bool retry = false}) {
+  Widget _message(ForgeTheme fb, String key, {bool retry = false}) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -131,10 +172,7 @@ class _PlayerPageState extends State<PlayerPage> {
                   Text(
                     translate(key),
                     textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      fontSize: 16,
-                      color: DeckColors.textMuted,
-                    ),
+                    style: TextStyle(fontSize: 16, color: fb.muted),
                   ),
                   if (retry)
                     ElevatedButton(
@@ -155,6 +193,13 @@ class _PlayerPageState extends State<PlayerPage> {
 
   @override
   Widget build(BuildContext context) {
+    final owner = _ownerTheme;
+    if (owner == null) return _scaffold(context);
+    return Theme(data: owner, child: Builder(builder: _scaffold));
+  }
+
+  Widget _scaffold(BuildContext context) {
+    final fb = context.fb;
     return Scaffold(
       body: Stack(
         children: [
@@ -173,9 +218,9 @@ class _PlayerPageState extends State<PlayerPage> {
                   ),
                 ],
               ),
-              _LoadState.error => _message('PLAYER.ERROR', retry: true),
-              _LoadState.notFound => _message('PLAYER.NOT_FOUND'),
-              _LoadState.ready => _content(),
+              _LoadState.error => _message(fb, 'PLAYER.ERROR', retry: true),
+              _LoadState.notFound => _message(fb, 'PLAYER.NOT_FOUND'),
+              _LoadState.ready => _content(context),
             },
           ),
         ],
@@ -183,7 +228,8 @@ class _PlayerPageState extends State<PlayerPage> {
     );
   }
 
-  Widget _content() {
+  Widget _content(BuildContext context) {
+    final fb = context.fb;
     final profile = _profile!;
     final stats = BadgeStats.fromDecks(
       _decks,
@@ -216,6 +262,10 @@ class _PlayerPageState extends State<PlayerPage> {
                     stats: stats,
                     featured: featured,
                     isOwner: false,
+                    action:
+                        profile.theme == HouseTheme.padrao
+                            ? null
+                            : _themeChip(fb, profile.theme),
                     onBadgeTap:
                         () => openBadges(
                           context,
@@ -242,7 +292,7 @@ class _PlayerPageState extends State<PlayerPage> {
                       style: GoogleFonts.cinzel(
                         fontSize: 18,
                         fontWeight: FontWeight.bold,
-                        color: DeckColors.textTitle,
+                        color: fb.title,
                       ),
                     ),
                   ),
@@ -296,7 +346,7 @@ class _PlayerPageState extends State<PlayerPage> {
                   _decks.isEmpty ? 'PLAYER.NO_DECKS' : 'HOME.NO_DECKS_FOUND',
                 ),
                 textAlign: TextAlign.center,
-                style: const TextStyle(color: DeckColors.textMuted),
+                style: TextStyle(color: fb.muted),
               ),
             ),
           )

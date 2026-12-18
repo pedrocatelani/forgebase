@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:forgebase/components/house_avatar.dart';
 import 'package:forgebase/components/stat_icon.dart';
+import 'package:forgebase/theme/forge_theme.dart';
 import 'package:forgebase/utils/deck_format.dart';
 import 'package:forgebase/utils/translate.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -27,17 +28,16 @@ class CardWidget extends StatelessWidget {
     final tier = sasTier(numField(data, 'sas'));
     final percentile = numField(data, 'sasPercentile');
     final houses = List<dynamic>.from(data['housesNames'] ?? const []);
+    final fb = context.fb;
 
     return Container(
       height: _height,
       margin: const EdgeInsets.symmetric(horizontal: 8, vertical: _margin),
       decoration: BoxDecoration(
-        color: DeckColors.surface,
+        color: fb.surface,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: DeckColors.ink, width: 2),
-        boxShadow: const [
-          BoxShadow(color: Color(0xFF15121C), offset: Offset(0, 5)),
-        ],
+        border: Border.all(color: fb.ink, width: 2),
+        boxShadow: [BoxShadow(color: fb.shadow, offset: const Offset(0, 5))],
       ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(16),
@@ -53,7 +53,7 @@ class CardWidget extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                _header(houses),
+                _header(fb, houses),
                 Expanded(
                   child: Padding(
                     padding: const EdgeInsets.symmetric(
@@ -82,7 +82,7 @@ class CardWidget extends StatelessWidget {
                                   style: GoogleFonts.cinzel(
                                     fontSize: 16,
                                     fontWeight: FontWeight.bold,
-                                    color: DeckColors.textTitle,
+                                    color: fb.title,
                                   ),
                                 ),
                               ),
@@ -107,7 +107,7 @@ class CardWidget extends StatelessWidget {
                     ),
                   ),
                 ),
-                _footer(),
+                _footer(fb),
               ],
             ),
           ),
@@ -116,14 +116,12 @@ class CardWidget extends StatelessWidget {
     );
   }
 
-  Widget _header(List<dynamic> houses) {
+  Widget _header(ForgeTheme fb, List<dynamic> houses) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          colors: [Color(0xFF3E3358), DeckColors.surface],
-        ),
-        border: Border(bottom: BorderSide(color: DeckColors.ink, width: 2)),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(colors: [fb.hdr, fb.surface]),
+        border: Border(bottom: BorderSide(color: fb.ink, width: 2)),
       ),
       child: Row(
         children: [
@@ -138,7 +136,7 @@ class CardWidget extends StatelessWidget {
                     child: HouseAvatar(
                       name: '${houses[i]}',
                       size: 34,
-                      borderColor: DeckColors.surface,
+                      borderColor: fb.surface,
                     ),
                   ),
               ],
@@ -151,10 +149,10 @@ class CardWidget extends StatelessWidget {
               textAlign: TextAlign.end,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 11,
                 letterSpacing: 1.5,
-                color: Color(0xFFC9C2DE),
+                color: fb.muted,
               ),
             ),
           ),
@@ -163,12 +161,12 @@ class CardWidget extends StatelessWidget {
     );
   }
 
-  Widget _footer() {
+  Widget _footer(ForgeTheme fb) {
     return Container(
       padding: const EdgeInsets.fromLTRB(8, 8, 8, 12),
-      decoration: const BoxDecoration(
-        color: DeckColors.surfaceSunken,
-        border: Border(top: BorderSide(color: DeckColors.ink, width: 2)),
+      decoration: BoxDecoration(
+        color: fb.sunken,
+        border: Border(top: BorderSide(color: fb.ink, width: 2)),
       ),
       child: Row(
         children: [
@@ -217,7 +215,7 @@ class _InsetCircle extends StatelessWidget {
       height: size,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        border: Border.all(color: DeckColors.ink, width: borderWidth),
+        border: Border.all(color: context.fb.ink, width: borderWidth),
       ),
       child: ClipOval(
         child: Stack(
@@ -261,8 +259,8 @@ class _SasSeal extends StatelessWidget {
       borderWidth: 3,
       child: _InsetCircle(
         size: 54,
-        base: const Color(0xFF2B2638),
-        shadow: const Color(0xFF18141F),
+        base: context.fb.surface,
+        shadow: context.fb.shadow,
         offset: const Offset(3, 3),
         borderWidth: 3,
         child: Column(
@@ -277,11 +275,11 @@ class _SasSeal extends StatelessWidget {
                 height: 1,
               ),
             ),
-            const Text(
+            Text(
               'SAS',
               style: TextStyle(
                 fontSize: 8,
-                color: DeckColors.textMuted,
+                color: context.fb.subtle,
                 height: 1,
               ),
             ),
@@ -304,9 +302,9 @@ class _TopBadge extends StatelessWidget {
       decoration: BoxDecoration(
         color: color,
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: DeckColors.ink, width: 2),
-        boxShadow: const [
-          BoxShadow(color: DeckColors.ink, offset: Offset(0, 3)),
+        border: Border.all(color: context.fb.ink, width: 2),
+        boxShadow: [
+          BoxShadow(color: context.fb.ink, offset: const Offset(0, 3)),
         ],
       ),
       child: Row(
@@ -316,10 +314,10 @@ class _TopBadge extends StatelessWidget {
         children: [
           Text(
             translate('DECK.TOP').toUpperCase(),
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 10,
               fontWeight: FontWeight.bold,
-              color: DeckColors.ink,
+              color: context.fb.ink,
             ),
           ),
           const SizedBox(width: 4),
@@ -328,7 +326,7 @@ class _TopBadge extends StatelessWidget {
             style: GoogleFonts.cinzel(
               fontSize: 16,
               fontWeight: FontWeight.bold,
-              color: DeckColors.ink,
+              color: context.fb.ink,
             ),
           ),
         ],

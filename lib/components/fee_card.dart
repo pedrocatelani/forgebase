@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:forgebase/components/tournament_widgets.dart';
-import 'package:forgebase/utils/deck_format.dart';
+import 'package:forgebase/theme/forge_theme.dart';
 import 'package:forgebase/utils/translate.dart';
 
 class FeeCard extends StatelessWidget {
@@ -48,7 +48,7 @@ class FeeCard extends StatelessWidget {
               ),
               Text(
                 translate('TOURNAMENT.FEE_PAID_TO_ORGANIZER'),
-                style: const TextStyle(fontSize: 12, color: TColors.muted),
+                style: TextStyle(fontSize: 12, color: context.fb.muted),
               ),
             ],
           ),
@@ -67,9 +67,9 @@ class FeeCard extends StatelessWidget {
                       children: [
                         Text(
                           translate('TOURNAMENT.PIX_KEY'),
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 12,
-                            color: TColors.muted,
+                            color: context.fb.muted,
                           ),
                         ),
                         Text(
@@ -88,8 +88,8 @@ class FeeCard extends StatelessWidget {
                     onPressed: () => _copy(context),
                     style: TextButton.styleFrom(
                       minimumSize: const Size(44, 44),
-                      backgroundColor: TColors.chip,
-                      foregroundColor: DeckColors.textPrimary,
+                      backgroundColor: context.fb.btn,
+                      foregroundColor: context.fb.text,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(10),
                       ),

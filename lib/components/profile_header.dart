@@ -3,8 +3,8 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:forgebase/components/dashed_border.dart';
 import 'package:forgebase/components/featured_badge.dart';
+import 'package:forgebase/theme/forge_theme.dart';
 import 'package:forgebase/utils/badges.dart';
-import 'package:forgebase/utils/deck_format.dart';
 import 'package:forgebase/utils/translate.dart';
 import 'package:google_fonts/google_fonts.dart';
 
@@ -30,6 +30,7 @@ class ProfileAvatar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final large = size >= 80;
+    final fb = context.fb;
     return ExcludeSemantics(
       child: Container(
         width: size,
@@ -37,23 +38,21 @@ class ProfileAvatar extends StatelessWidget {
         padding: EdgeInsets.all(large ? 3 : 2),
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          gradient: const LinearGradient(
+          gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [Color(0xFFF7C548), Color(0xFFB692F6), Color(0xFF5A3BA8)],
+            colors: fb.ring,
           ),
           boxShadow:
               large
-                  ? const [
-                    BoxShadow(color: Color(0xFF15121C), offset: Offset(0, 5)),
-                  ]
+                  ? [BoxShadow(color: fb.shadow, offset: const Offset(0, 5))]
                   : null,
         ),
         child: Container(
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            color: DeckColors.surface,
-            border: Border.all(color: DeckColors.ink, width: 2),
+            color: fb.surface,
+            border: Border.all(color: fb.ink, width: 2),
             image:
                 image != null
                     ? DecorationImage(
@@ -70,7 +69,7 @@ class ProfileAvatar extends StatelessWidget {
                     style: GoogleFonts.cinzel(
                       fontSize: size * 0.34,
                       fontWeight: FontWeight.bold,
-                      color: DeckColors.textTitle,
+                      color: fb.title,
                     ),
                   )
                   : null,
@@ -104,6 +103,7 @@ class ProfileHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final badge = featured;
     final showSlot = badge != null || isOwner;
+    final fb = context.fb;
 
     return Column(
       spacing: 10,
@@ -117,16 +117,16 @@ class ProfileHeader extends StatelessWidget {
           style: GoogleFonts.cinzel(
             fontSize: 21,
             fontWeight: FontWeight.bold,
-            color: DeckColors.textTitle,
+            color: fb.title,
           ),
         ),
         if (action != null) action!,
         const SizedBox(height: 6),
         Row(
           children: [
-            Expanded(flex: 20, child: Center(child: _deckCount())),
+            Expanded(flex: 20, child: Center(child: _deckCount(fb))),
             if (showSlot) ...[
-              Container(width: 1, height: 48, color: const Color(0xFF3E3A4E)),
+              Container(width: 1, height: 48, color: fb.divider),
               Expanded(
                 flex: 27,
                 child: Center(
@@ -138,7 +138,7 @@ class ProfileHeader extends StatelessWidget {
                             onTap: onBadgeTap,
                             showEdit: isOwner,
                           )
-                          : _invite(),
+                          : _invite(fb),
                 ),
               ),
             ],
@@ -148,7 +148,7 @@ class ProfileHeader extends StatelessWidget {
     );
   }
 
-  Widget _deckCount() {
+  Widget _deckCount(ForgeTheme fb) {
     return Column(
       mainAxisSize: MainAxisSize.min,
       spacing: 2,
@@ -158,7 +158,7 @@ class ProfileHeader extends StatelessWidget {
           style: GoogleFonts.cinzel(
             fontSize: 22,
             fontWeight: FontWeight.bold,
-            color: const Color(0xFFFFB800),
+            color: fb.secondary,
             height: 1.2,
           ),
         ),
@@ -166,17 +166,13 @@ class ProfileHeader extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           spacing: 5,
           children: [
-            const Icon(
-              Icons.style_outlined,
-              size: 14,
-              color: Color(0xFFC4BFD6),
-            ),
+            Icon(Icons.style_outlined, size: 14, color: fb.muted),
             Flexible(
               child: Text(
                 translate('USER.DECKS'),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 13, color: Color(0xFFC4BFD6)),
+                style: TextStyle(fontSize: 13, color: fb.muted),
               ),
             ),
           ],
@@ -185,12 +181,15 @@ class ProfileHeader extends StatelessWidget {
     );
   }
 
-  Widget _invite() {
+  Widget _invite(ForgeTheme fb) {
     return InkWell(
       onTap: onBadgeTap,
       borderRadius: BorderRadius.circular(18),
       child: CustomPaint(
-        painter: DashedBorderPainter(),
+        painter: DashedBorderPainter(
+          fill: fb.surface.withValues(alpha: 0.55),
+          stroke: fb.divider,
+        ),
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: 70, minWidth: 120),
           child: Padding(
@@ -201,7 +200,7 @@ class ProfileHeader extends StatelessWidget {
                 textAlign: TextAlign.center,
                 maxLines: 4,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 13, color: Color(0xFFC4BFD6)),
+                style: TextStyle(fontSize: 13, color: fb.muted),
               ),
             ),
           ),

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:forgebase/theme/forge_theme.dart';
 import 'package:forgebase/components/background.dart';
 import 'package:forgebase/components/deck_picker_sheet.dart';
 import 'package:forgebase/components/fee_card.dart';
@@ -13,7 +14,6 @@ import 'package:forgebase/components/sealed_deck_widgets.dart';
 import 'package:forgebase/components/standings_table.dart';
 import 'package:forgebase/components/tournament_widgets.dart';
 import 'package:forgebase/utils/_firebase_collections.dart';
-import 'package:forgebase/utils/deck_format.dart';
 import 'package:forgebase/utils/swiss.dart';
 import 'package:forgebase/utils/tournaments.dart';
 import 'package:forgebase/utils/translate.dart';
@@ -199,16 +199,16 @@ class _TournamentPageState extends State<TournamentPage> {
                           children: [
                             Text(
                               t?.name ?? translate('TOURNAMENT.TITLE'),
-                              style: titleStyle(18),
+                              style: titleStyle(18, context.fb.title),
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                             ),
                             if (t != null)
                               Text(
                                 _headerSubtitle(t),
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 13,
-                                  color: TColors.muted,
+                                  color: context.fb.muted,
                                 ),
                               ),
                           ],
@@ -301,7 +301,7 @@ class _TournamentPageState extends State<TournamentPage> {
                 children: [
                   Text(
                     translate('TOURNAMENT.CODE_LABEL'),
-                    style: const TextStyle(fontSize: 12, color: TColors.muted),
+                    style: TextStyle(fontSize: 12, color: context.fb.muted),
                   ),
                   Text(
                     t.code.split('').join(' '),
@@ -326,8 +326,8 @@ class _TournamentPageState extends State<TournamentPage> {
               },
               style: TextButton.styleFrom(
                 minimumSize: const Size(44, 44),
-                backgroundColor: TColors.chip,
-                foregroundColor: DeckColors.textPrimary,
+                backgroundColor: context.fb.btn,
+                foregroundColor: context.fb.text,
               ),
               icon: const Icon(Icons.copy, size: 16),
               label: Text(translate('TOURNAMENT.COPY_CODE')),
@@ -342,9 +342,9 @@ class _TournamentPageState extends State<TournamentPage> {
           children: [
             Text(
               translate('TOURNAMENT.FIELD_ROUNDS'),
-              style: const TextStyle(
+              style: TextStyle(
                 fontWeight: FontWeight.bold,
-                color: TColors.muted,
+                color: context.fb.muted,
               ),
             ),
             Row(
@@ -368,7 +368,7 @@ class _TournamentPageState extends State<TournamentPage> {
                         'n': '$suggested',
                       },
                     ),
-                    style: const TextStyle(fontSize: 13, color: TColors.muted),
+                    style: TextStyle(fontSize: 13, color: context.fb.muted),
                   ),
                 ),
               ],
@@ -378,7 +378,7 @@ class _TournamentPageState extends State<TournamentPage> {
       else
         Text(
           translate('TOURNAMENT.ROUNDS_COUNT', namedArgs: {'n': '${t.rounds}'}),
-          style: const TextStyle(color: TColors.muted),
+          style: TextStyle(color: context.fb.muted),
         ),
       if (t.sealed)
         Align(
@@ -400,7 +400,7 @@ class _TournamentPageState extends State<TournamentPage> {
                 'TOURNAMENT.PLAYERS_COUNT',
                 namedArgs: {'n': '${_players.length}'},
               ),
-              style: titleStyle(18),
+              style: titleStyle(18, context.fb.title),
             ),
           ),
           if (_isOwner)
@@ -413,8 +413,8 @@ class _TournamentPageState extends State<TournamentPage> {
                   ),
               style: TextButton.styleFrom(
                 minimumSize: const Size(44, 44),
-                backgroundColor: TColors.chip,
-                foregroundColor: DeckColors.textPrimary,
+                backgroundColor: context.fb.btn,
+                foregroundColor: context.fb.text,
               ),
               icon: const Icon(Icons.add, size: 18),
               label: Text(translate('TOURNAMENT.ADD')),
@@ -424,7 +424,7 @@ class _TournamentPageState extends State<TournamentPage> {
       if (_players.isEmpty)
         Text(
           translate('TOURNAMENT.NO_PLAYERS'),
-          style: const TextStyle(color: TColors.muted),
+          style: TextStyle(color: context.fb.muted),
         )
       else
         Column(children: [for (final p in _players) _playerRow(t, p)]),
@@ -472,7 +472,7 @@ class _TournamentPageState extends State<TournamentPage> {
                 : 'TOURNAMENT.START_NOTE',
           ),
           textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 13, color: TColors.muted),
+          style: TextStyle(fontSize: 13, color: context.fb.muted),
         ),
         TButton(
           label: translate('TOURNAMENT.CANCEL'),
@@ -513,15 +513,15 @@ class _TournamentPageState extends State<TournamentPage> {
     }
     return TCard(
       shadow: false,
-      color: const Color(0xFF241E36),
-      borderColor: const Color(0xFF5A3BA8),
+      color: context.fb.sunken,
+      borderColor: context.fb.ring[2],
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         spacing: 12,
         children: [
           Icon(
             Icons.emoji_events_outlined,
-            color: valid ? TColors.gold : TColors.muted,
+            color: valid ? TColors.gold : context.fb.muted,
           ),
           Expanded(
             child: Column(
@@ -538,7 +538,7 @@ class _TournamentPageState extends State<TournamentPage> {
                 ),
                 Text(
                   text,
-                  style: const TextStyle(fontSize: 13, color: TColors.muted),
+                  style: TextStyle(fontSize: 13, color: context.fb.muted),
                 ),
               ],
             ),
@@ -560,8 +560,8 @@ class _TournamentPageState extends State<TournamentPage> {
     return Container(
       constraints: const BoxConstraints(minHeight: 56),
       padding: const EdgeInsets.symmetric(vertical: 6),
-      decoration: const BoxDecoration(
-        border: Border(bottom: BorderSide(color: Color(0xFF34313F))),
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: context.fb.divider)),
       ),
       child: Row(
         spacing: 12,
@@ -582,25 +582,19 @@ class _TournamentPageState extends State<TournamentPage> {
                     if (!p.hasAccount)
                       TPill(
                         translate('TOURNAMENT.NO_ACCOUNT'),
-                        border: const Color(0xFF6E6886),
+                        border: context.fb.divider,
                       ),
                     if (p.uid.isNotEmpty && p.uid == t.ownerUid)
                       Text(
                         translate('TOURNAMENT.ORGANIZER_TAG'),
-                        style: const TextStyle(
-                          fontSize: 12,
-                          color: TColors.muted,
-                        ),
+                        style: TextStyle(fontSize: 12, color: context.fb.muted),
                       ),
                   ],
                 ),
                 if (subtitle != null)
                   Text(
                     subtitle,
-                    style: const TextStyle(
-                      fontSize: 12,
-                      color: DeckColors.textMuted,
-                    ),
+                    style: TextStyle(fontSize: 12, color: context.fb.muted),
                   ),
               ],
             ),
@@ -694,14 +688,14 @@ class _TournamentPageState extends State<TournamentPage> {
               height: 48,
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: selected ? const Color(0xFF8347E6) : Colors.transparent,
+                color: selected ? context.fb.strong : Colors.transparent,
                 borderRadius: BorderRadius.circular(14),
               ),
               child: Text(
                 translate(key),
                 style: TextStyle(
                   fontWeight: FontWeight.bold,
-                  color: selected ? Colors.white : TColors.muted,
+                  color: selected ? Colors.white : context.fb.muted,
                 ),
               ),
             ),
@@ -713,9 +707,9 @@ class _TournamentPageState extends State<TournamentPage> {
     return Container(
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: DeckColors.surface,
+        color: context.fb.surface,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: DeckColors.ink, width: 2),
+        border: Border.all(color: context.fb.ink, width: 2),
       ),
       child: Row(
         children: [
@@ -745,14 +739,14 @@ class _TournamentPageState extends State<TournamentPage> {
       if (me != null && mine.isEmpty && !me.dropped)
         Text(
           translate('TOURNAMENT.NO_TABLE'),
-          style: const TextStyle(color: TColors.muted),
+          style: TextStyle(color: context.fb.muted),
         ),
       if (others.isNotEmpty)
         Text(
           translate(
             mine.isEmpty ? 'TOURNAMENT.TABLES' : 'TOURNAMENT.OTHER_TABLES',
           ),
-          style: titleStyle(18),
+          style: titleStyle(18, context.fb.title),
         ),
       for (final m in others) _matchCard(t, m),
       if (_isOwner) ...[
@@ -772,12 +766,12 @@ class _TournamentPageState extends State<TournamentPage> {
               last ? 'TOURNAMENT.CLOSE_NOTE_LAST' : 'TOURNAMENT.CLOSE_NOTE',
             ),
             textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 13, color: TColors.muted),
+            style: TextStyle(fontSize: 13, color: context.fb.muted),
           ),
       ] else
         Text(
           translate('TOURNAMENT.PLAYER_NOTE'),
-          style: const TextStyle(fontSize: 13, color: TColors.muted),
+          style: TextStyle(fontSize: 13, color: context.fb.muted),
         ),
       if (me != null && !me.dropped)
         TLinkButton(
@@ -810,7 +804,7 @@ class _TournamentPageState extends State<TournamentPage> {
                   'TOURNAMENT.MISSING',
                   namedArgs: {'n': '${total - done}'},
                 ),
-                style: const TextStyle(color: TColors.muted),
+                style: TextStyle(color: context.fb.muted),
               ),
           ],
         ),
@@ -819,8 +813,8 @@ class _TournamentPageState extends State<TournamentPage> {
           child: LinearProgressIndicator(
             value: total == 0 ? 0 : done / total,
             minHeight: 8,
-            backgroundColor: const Color(0xFF34313F),
-            color: TColors.primary,
+            backgroundColor: context.fb.divider,
+            color: context.fb.primary,
           ),
         ),
       ],
@@ -1029,7 +1023,7 @@ class _TournamentPageState extends State<TournamentPage> {
                     ? 'TOURNAMENT.FINAL_NO_POINTS_ACCOUNTS'
                     : 'TOURNAMENT.FINAL_NO_POINTS_ROUNDS',
               ),
-          style: const TextStyle(fontSize: 13, color: TColors.muted),
+          style: TextStyle(fontSize: 13, color: context.fb.muted),
         ),
       ),
       StandingsTable(standings: standings, awards: t.awards, myUid: _uid),
@@ -1077,7 +1071,7 @@ class _TournamentPageState extends State<TournamentPage> {
                 ),
                 Text(
                   translate('TOURNAMENT.BADGE_UPDATED'),
-                  style: const TextStyle(fontSize: 13, color: TColors.muted),
+                  style: TextStyle(fontSize: 13, color: context.fb.muted),
                 ),
               ],
             ),
@@ -1135,7 +1129,7 @@ class _TournamentPageState extends State<TournamentPage> {
                 style: GoogleFonts.cinzel(
                   fontSize: 26,
                   fontWeight: FontWeight.bold,
-                  color: TColors.bg,
+                  color: context.fb.base,
                 ),
               ),
             ),

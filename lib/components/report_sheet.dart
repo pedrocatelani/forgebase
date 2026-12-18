@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:forgebase/components/tournament_widgets.dart';
-import 'package:forgebase/utils/deck_format.dart';
+import 'package:forgebase/theme/forge_theme.dart';
 import 'package:forgebase/utils/swiss.dart';
 import 'package:forgebase/utils/translate.dart';
 
@@ -21,7 +21,7 @@ Future<ReportResult?> showReportSheet(
   return showModalBottomSheet<ReportResult>(
     context: context,
     isScrollControlled: true,
-    backgroundColor: DeckColors.surface,
+    backgroundColor: context.fb.surface,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
     ),
@@ -95,7 +95,7 @@ class _ReportSheetState extends State<ReportSheet> {
                 Expanded(
                   child: Text(
                     translate('TOURNAMENT.REPORT_TITLE'),
-                    style: titleStyle(20),
+                    style: titleStyle(20, context.fb.title),
                   ),
                 ),
                 IconButton(
@@ -111,9 +111,9 @@ class _ReportSheetState extends State<ReportSheet> {
             ),
             Text(
               translate('TOURNAMENT.REPORT_WINNER'),
-              style: const TextStyle(
+              style: TextStyle(
                 fontWeight: FontWeight.bold,
-                color: TColors.muted,
+                color: context.fb.muted,
               ),
             ),
             Row(
@@ -125,9 +125,9 @@ class _ReportSheetState extends State<ReportSheet> {
             ),
             Text(
               translate('TOURNAMENT.REPORT_KEYS'),
-              style: const TextStyle(
+              style: TextStyle(
                 fontWeight: FontWeight.bold,
-                color: TColors.muted,
+                color: context.fb.muted,
               ),
             ),
             _keysRow(widget.nameA, _keysA, (v) => setState(() => _keysA = v)),
@@ -167,6 +167,7 @@ class _ReportSheetState extends State<ReportSheet> {
 
   Widget _winnerOption(String side, String name) {
     final selected = _winner == side;
+    final fb = context.fb;
     return Semantics(
       button: true,
       selected: selected,
@@ -178,10 +179,10 @@ class _ReportSheetState extends State<ReportSheet> {
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: selected ? const Color(0xFF3E3358) : TColors.field,
+            color: selected ? fb.hdr : fb.sunken,
             borderRadius: BorderRadius.circular(14),
             border: Border.all(
-              color: selected ? TColors.primary : const Color(0xFF4A4660),
+              color: selected ? fb.primary : fb.divider,
               width: selected ? 2 : 1,
             ),
           ),
@@ -198,6 +199,7 @@ class _ReportSheetState extends State<ReportSheet> {
   }
 
   Widget _keysRow(String name, int value, ValueChanged<int> onChanged) {
+    final fb = context.fb;
     return Row(
       spacing: 8,
       children: [
@@ -217,16 +219,16 @@ class _ReportSheetState extends State<ReportSheet> {
                 height: 48,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: value == i ? TColors.primary : TColors.field,
+                  color: value == i ? fb.primary : fb.sunken,
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: const Color(0xFF4A4660)),
+                  border: Border.all(color: fb.divider),
                 ),
                 child: Text(
                   '$i',
                   style: TextStyle(
                     fontWeight: FontWeight.bold,
                     fontSize: 18,
-                    color: value == i ? TColors.bg : DeckColors.textPrimary,
+                    color: value == i ? fb.onPrimary : fb.text,
                   ),
                 ),
               ),

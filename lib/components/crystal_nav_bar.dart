@@ -1,6 +1,7 @@
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
+import 'package:forgebase/theme/forge_theme.dart';
 import 'package:forgebase/utils/translate.dart';
 
 enum NavTab {
@@ -22,9 +23,6 @@ class ForgebaseCrystalNavigationBar extends StatelessWidget {
     required this.onTap,
   });
 
-  static const _unselected = Color(0xFF8A50EE);
-  static const _selected = Color(0xFFB692F6);
-
   @override
   Widget build(BuildContext context) {
     final items = [
@@ -43,7 +41,7 @@ class ForgebaseCrystalNavigationBar extends StatelessWidget {
             filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
             child: Container(
               height: 64,
-              color: const Color(0xFF494848).withValues(alpha: 0.85),
+              color: context.fb.navBg,
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceAround,
                 children: [
@@ -79,6 +77,7 @@ class _NavItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final fb = context.fb;
     return Semantics(
       button: true,
       selected: selected,
@@ -95,19 +94,13 @@ class _NavItem extends StatelessWidget {
                 duration: const Duration(milliseconds: 200),
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
-                  color:
-                      selected
-                          ? const Color(0xFF8A50EE).withValues(alpha: 0.25)
-                          : Colors.transparent,
+                  color: selected ? fb.navActive : Colors.transparent,
                   borderRadius: BorderRadius.circular(22),
                 ),
                 child: Icon(
                   icon,
                   size: 26,
-                  color:
-                      selected
-                          ? ForgebaseCrystalNavigationBar._selected
-                          : ForgebaseCrystalNavigationBar._unselected,
+                  color: selected ? fb.primary : fb.navIcon,
                 ),
               ),
             ),

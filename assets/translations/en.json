@@ -279,9 +279,130 @@
   },
   "SETTINGS": {
     "ABOUT_US": "About Us",
+    "NEW": "New",
+    "NEWS": "What's new",
     "RECEIVED_FEEDBACKS": "Received feedback",
     "SEND_FEEDBACK": "Send feedback",
+    "THEMES": "Themes",
     "TITLE": "Settings"
+  },
+  "THEMES": {
+    "TITLE": "Themes",
+    "STAR_AEMBER": "Star Æmber",
+    "BALANCE": "Balance",
+    "HOW_TO_EARN": "How to earn",
+    "IN_USE": "In use",
+    "OWNED": "Owned",
+    "PRICE": "{n} Star Æmber",
+    "USE": "Use theme",
+    "BUY": "Buy for {n} Star Æmber",
+    "MISSING": "{n} Star Æmber short",
+    "CURRENT": "Theme in use",
+    "CONFIRM_TITLE": "Buy theme?",
+    "CONFIRM_BODY": "Buy the {name} theme for {n} Star Æmber? The balance will be deducted and the theme applied right away.",
+    "CANCEL": "Cancel",
+    "CONFIRM": "Buy",
+    "BOUGHT": "{name} theme purchased and applied.",
+    "APPLIED": "{name} theme applied.",
+    "LOAD_ERROR": "Could not load the balance.",
+    "RETRY": "Try again",
+    "ERROR_NO_USER": "Sign in to use themes.",
+    "ERROR_OWNED": "You already own this theme.",
+    "ERROR_INSUFFICIENT": "Not enough Star Æmber.",
+    "ERROR_NOT_OWNED": "You don't own this theme yet.",
+    "ERROR_GENERIC": "Could not complete. Try again.",
+    "EARNED": "earned",
+    "SPENT": "spent",
+    "AVAILABLE": "available",
+    "NEXT_MILESTONE": "Next milestone",
+    "NEXT_MILESTONE_INFO": "{n} decks to go for +{reward} Star Æmber",
+    "ACHIEVEMENTS": "Your achievements",
+    "ROW_DECKS": "Deck milestones",
+    "ROW_PLAYED": "Tournaments played",
+    "ROW_PODIUMS": "Podiums",
+    "ROW_ORGANIZED": "Tournaments organized",
+    "EARN_TITLE": "How to earn",
+    "EARN_DECKS": "For every {n} decks you have",
+    "EARN_PLAYED": "Finished tournament you played with an account (dropping out also counts)",
+    "EARN_PODIUM_1": "Podium: 1st place",
+    "EARN_PODIUM_2": "Podium: 2nd place",
+    "EARN_PODIUM_3": "Podium: 3rd place",
+    "EARN_PODIUM_NOTE": "Podiums only count in tournaments that award points (4+ accounts and 3+ rounds).",
+    "EARN_ORGANIZED": "Finished tournament you organized, with {n}+ players (with or without an account)",
+    "EARN_NOTE": "If you lose decks and earnings fall below what you spent, purchased themes stay yours and the balance shows 0.",
+    "NAME": {
+      "PADRAO": "Default",
+      "GEISTOID": "Geistoid",
+      "REDEMPTION": "Redemption",
+      "SANCTUM": "Sanctum",
+      "SKYBORN": "Skyborn",
+      "UNTAMED": "Untamed",
+      "SAURIAN": "Saurian",
+      "SHADOWS": "Shadows"
+    },
+    "DESC": {
+      "PADRAO": "ForgeBase's usual look. Free, with no symbol in the background.",
+      "GEISTOID": "Spectral purple and lantern light, with Geistoid's ghost in the background.",
+      "REDEMPTION": "Crimson and gold, with Redemption's crest in the background.",
+      "SANCTUM": "Royal blue and gold, with Sanctum's eye in the background.",
+      "SKYBORN": "Sky blue, cream and orange, with Skyborn's whirlwind in the background.",
+      "UNTAMED": "Forest green and orange, with Untamed's mask in the background.",
+      "SAURIAN": "Turquoise and gold over cream, with Saurian's ammonite in the background.",
+      "SHADOWS": "Night graphite, gold and indigo, with Shadows' three-hole stone in the background."
+    }
+  },
+  "NEWS": {
+    "TITLE": "What's new",
+    "SUBTITLE": "What changed in ForgeBase",
+    "NEW": "New",
+    "E12": {
+      "TITLE": "House themes",
+      "TEXT": "Themes for Geistoid, Redemption, Sanctum, Skyborn, Untamed, Saurian and Shadows, a Star Æmber store and this news screen."
+    },
+    "E11": {
+      "TITLE": "iPhone app",
+      "TEXT": "Test version of ForgeBase for iOS."
+    },
+    "E10": {
+      "TITLE": "Tournaments",
+      "TEXT": "Create Swiss tournaments, report matches, earn points and play sealed."
+    },
+    "E09": {
+      "TITLE": "Public profiles and badges",
+      "TEXT": "See other players' profiles, search accounts and earn badges."
+    },
+    "E08": {
+      "TITLE": "New DoK decks",
+      "TEXT": "Sync brings in decks that aren't in the app yet, and you choose which ones."
+    },
+    "E07": {
+      "TITLE": "Google sign-in",
+      "TEXT": "Sign in with Google, lighter global decks and a new opening screen."
+    },
+    "E06": {
+      "TITLE": "Feedback",
+      "TEXT": "Send suggestions and bugs straight to the team."
+    },
+    "E05": {
+      "TITLE": "More reliable sync",
+      "TEXT": "A summary of what changed when syncing with DoK."
+    },
+    "E04": {
+      "TITLE": "Deck cards",
+      "TEXT": "Card list, Rebuild button and deck owner."
+    },
+    "E03": {
+      "TITLE": "New look",
+      "TEXT": "Redesigned deck card, statistics and About page."
+    },
+    "E02": {
+      "TITLE": "Stat icons",
+      "TEXT": "Each deck stat now has an icon."
+    },
+    "E01": {
+      "TITLE": "More security",
+      "TEXT": "Reinforced data access rules."
+    }
   },
   "FEEDBACK": {
     "ADMIN_BADGE": "Admin",
@@ -391,7 +512,8 @@
     "ERROR": "Could not load the profile.",
     "RETRY": "Try again",
     "NO_DECKS": "This player has no decks yet.",
-    "VIEW_PROFILE": "View {name}'s profile"
+    "VIEW_PROFILE": "View {name}'s profile",
+    "THEME_CHIP": "{name} theme"
   },
   "TOURNAMENT": {
     "TITLE": "Tournaments",

@@ -2,13 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:forgebase/components/background.dart';
 import 'package:forgebase/components/card.dart';
 import 'package:forgebase/components/crystal_nav_bar.dart';
+import 'package:forgebase/theme/forge_theme.dart';
 import 'package:forgebase/utils/translate.dart';
 import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:forgebase/components/sort_bar.dart';
-import 'package:forgebase/utils/deck_format.dart';
 import 'package:google_fonts/google_fonts.dart';
-
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -236,14 +235,14 @@ class _HomePageState extends State<HomePage> {
                               style: GoogleFonts.cinzel(
                                 fontSize: 22,
                                 fontWeight: FontWeight.bold,
-                                color: DeckColors.textTitle,
+                                color: context.fb.title,
                               ),
                             ),
                             Text(
                               translate('HOME.GLOBAL_DECKS_SUBTITLE'),
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 13,
-                                color: DeckColors.textMuted,
+                                color: context.fb.subtle,
                               ),
                             ),
                           ],
@@ -252,14 +251,15 @@ class _HomePageState extends State<HomePage> {
                       Container(
                         width: 44,
                         height: 44,
-                        decoration: const BoxDecoration(
-                          color: Color(0xFF39364B),
+                        decoration: BoxDecoration(
+                          color: context.fb.btn,
                           shape: BoxShape.circle,
                         ),
                         child: IconButton(
                           tooltip: translate('SEARCH.OPEN'),
                           icon: const Icon(Icons.search),
-                          onPressed: () => Navigator.pushNamed(context, '/search'),
+                          onPressed:
+                              () => Navigator.pushNamed(context, '/search'),
                         ),
                       ),
                     ],
@@ -324,12 +324,7 @@ class _HomePageState extends State<HomePage> {
                                               child: Text(
                                                 translate('HOME.NO_MORE_DECKS'),
                                                 style: TextStyle(
-                                                  color: const Color.fromARGB(
-                                                    255,
-                                                    160,
-                                                    118,
-                                                    233,
-                                                  ),
+                                                  color: context.fb.primary,
                                                   fontSize: 16,
                                                 ),
                                               ),

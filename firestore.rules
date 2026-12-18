@@ -17,7 +17,7 @@ service cloud.firestore {
 
     function validProfile() {
       let d = request.resource.data;
-      return d.keys().hasOnly(['name', 'name_search', 'thumb', 'featured_badge', 'deck_count', 'sas_top5', 'updated_at', 'tournament_points'])
+      return d.keys().hasOnly(['name', 'name_search', 'thumb', 'featured_badge', 'deck_count', 'sas_top5', 'updated_at', 'tournament_points', 'theme', 'owned_themes'])
         && d.keys().hasAll(['name', 'name_search', 'thumb', 'featured_badge', 'deck_count', 'sas_top5', 'updated_at'])
         && d.name is string && d.name.size() <= 100
         && d.name_search is list && d.name_search.size() <= 200
@@ -26,6 +26,11 @@ service cloud.firestore {
         && d.deck_count is number && d.deck_count >= 0
         && d.sas_top5 is number && d.sas_top5 >= 0
         && d.get('tournament_points', 0) is number && d.get('tournament_points', 0) >= 0
+        && d.get('theme', 'padrao') in ['padrao', 'geistoid', 'redemption', 'sanctum', 'skyborn', 'untamed', 'saurian', 'shadows']
+        && d.get('owned_themes', []) is list
+        && d.get('owned_themes', []).hasOnly(['geistoid', 'redemption', 'sanctum', 'skyborn', 'untamed', 'saurian', 'shadows'])
+        && d.get('owned_themes', []).size() <= 7
+        && (d.get('theme', 'padrao') == 'padrao' || d.get('theme', 'padrao') in d.get('owned_themes', []))
         && d.updated_at == request.time;
     }
 

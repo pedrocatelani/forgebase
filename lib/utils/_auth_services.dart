@@ -1,7 +1,9 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:forgebase/theme/theme_controller.dart';
 import 'package:forgebase/utils/_firebase_collections.dart';
+import 'package:forgebase/utils/star_aember_service.dart';
 import 'package:forgebase/utils/dok_api.dart';
 import 'package:forgebase/utils/language.dart';
 import 'package:forgebase/utils/translate.dart';
@@ -31,6 +33,7 @@ class AuthService {
         );
         // ignore: use_build_context_synchronously
         await context.setLocale(localeFromLanguageCode(language));
+        await StarAemberService().applyProfileTheme().catchError((_) {});
         // ignore: use_build_context_synchronously
         Navigator.pushReplacementNamed(context, '/home');
       }
@@ -141,6 +144,7 @@ class AuthService {
         final language = await _database.getUserLanguage(email);
         if (!context.mounted) return;
         await context.setLocale(localeFromLanguageCode(language));
+        await StarAemberService().applyProfileTheme().catchError((_) {});
         if (!context.mounted) return;
         Navigator.pushReplacementNamed(context, '/home');
       } else {
@@ -222,6 +226,7 @@ class AuthService {
       await GoogleSignIn.instance.signOut();
     } catch (_) {}
     await _auth.signOut();
+    await ThemeController.instance.reset();
     // ignore: use_build_context_synchronously
     Navigator.pushReplacementNamed(context, "/login");
   }
@@ -245,6 +250,7 @@ class AuthService {
       await _database.unlinkDecksUser(email);
       await _database.deleteUserDocument(email);
       await _auth.currentUser?.delete();
+      await ThemeController.instance.reset();
       // ignore: use_build_context_synchronously
       Navigator.pushReplacementNamed(context, '/login');
     } catch (e) {

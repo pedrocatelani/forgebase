@@ -11,16 +11,16 @@ import 'package:forgebase/components/dok_sync.dart';
 import 'package:forgebase/components/forgebase_action_icon_button.dart';
 import 'package:forgebase/components/profile_header.dart';
 import 'package:forgebase/components/sort_bar.dart';
+import 'package:forgebase/theme/forge_theme.dart';
 import 'package:forgebase/utils/_firebase_collections.dart';
 import 'package:forgebase/utils/badges.dart';
-import 'package:forgebase/utils/deck_format.dart';
 import 'package:forgebase/utils/navigation.dart';
+import 'package:forgebase/utils/star_aember_service.dart';
 import 'package:forgebase/utils/tournaments.dart';
 import 'package:forgebase/utils/translate.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:forgebase/components/search_dialog.dart';
-
 
 class UserPage extends StatefulWidget {
   const UserPage({super.key});
@@ -30,7 +30,7 @@ class UserPage extends StatefulWidget {
 }
 
 class _UserPageState extends State<UserPage> {
-  static const _accent = Color(0xFFB692F6);
+  Color get _accent => context.fb.primary;
 
   final FirebaseColletion database = FirebaseColletion();
   final User? user = FirebaseAuth.instance.currentUser;
@@ -61,11 +61,11 @@ class _UserPageState extends State<UserPage> {
     );
     buildImage();
     _loadTournamentPoints();
-    stream =
-        FirebaseFirestore.instance
-            .collection('decks')
-            .where('user_email', isEqualTo: user!.email)
-            .snapshots(includeMetadataChanges: true);
+    StarAemberService().applyProfileTheme().catchError((_) {});
+    stream = FirebaseFirestore.instance
+        .collection('decks')
+        .where('user_email', isEqualTo: user!.email)
+        .snapshots(includeMetadataChanges: true);
 
     decksCounter = stream!.listen((snapshot) {
       if (!mounted) return;
@@ -88,15 +88,10 @@ class _UserPageState extends State<UserPage> {
       }
     });
 
-    _profileSub = database
-        .profileStream(user!.uid)
-        .listen(
-          (profile) {
-            if (!mounted) return;
-            setState(() => _featuredId = profile?.featuredId ?? '');
-          },
-          onError: (_) {},
-        );
+    _profileSub = database.profileStream(user!.uid).listen((profile) {
+      if (!mounted) return;
+      setState(() => _featuredId = profile?.featuredId ?? '');
+    }, onError: (_) {});
   }
 
   @override
@@ -150,7 +145,10 @@ class _UserPageState extends State<UserPage> {
 
   Widget _emptyState() {
     return CustomPaint(
-      painter: DashedBorderPainter(),
+      painter: DashedBorderPainter(
+        fill: context.fb.surface.withValues(alpha: 0.55),
+        stroke: context.fb.divider,
+      ),
       child: Container(
         width: double.infinity,
         padding: const EdgeInsets.fromLTRB(22, 20, 22, 18),
@@ -161,21 +159,21 @@ class _UserPageState extends State<UserPage> {
             Text(
               translate('USER.EMPTY_TITLE'),
               textAlign: TextAlign.center,
-              style: GoogleFonts.cinzel(
-                fontSize: 18,
-                color: DeckColors.textTitle,
-              ),
+              style: GoogleFonts.cinzel(fontSize: 18, color: context.fb.title),
             ),
             Text(
               translate('USER.EMPTY_TEXT'),
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 15, color: Color(0xFFC9C2DE)),
+              style: TextStyle(fontSize: 15, color: context.fb.muted),
             ),
             Container(
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(14),
-                boxShadow: const [
-                  BoxShadow(color: Color(0xFF5A3BA8), offset: Offset(0, 4)),
+                boxShadow: [
+                  BoxShadow(
+                    color: context.fb.ring[2],
+                    offset: const Offset(0, 4),
+                  ),
                 ],
               ),
               child: ElevatedButton(
@@ -183,9 +181,9 @@ class _UserPageState extends State<UserPage> {
                 style: ElevatedButton.styleFrom(
                   minimumSize: const Size(double.infinity, 52),
                   backgroundColor: _accent,
-                  foregroundColor: const Color(0xFF1C1B22),
+                  foregroundColor: context.fb.onPrimary,
                   disabledBackgroundColor: _accent.withValues(alpha: 0.6),
-                  disabledForegroundColor: const Color(0xFF1C1B22),
+                  disabledForegroundColor: context.fb.onPrimary,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(14),
                   ),
@@ -221,7 +219,7 @@ class _UserPageState extends State<UserPage> {
               onPressed: () => Navigator.pushNamed(context, '/camera'),
               style: TextButton.styleFrom(
                 minimumSize: const Size(double.infinity, 48),
-                foregroundColor: DeckColors.textPrimary,
+                foregroundColor: context.fb.text,
               ),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
@@ -248,10 +246,7 @@ class _UserPageState extends State<UserPage> {
         _selectedTab = NavTab.values[index];
       });
 
-      Navigator.pushReplacementNamed(
-        context,
-        '/${NavTab.values[index].name}',
-      );
+      Navigator.pushReplacementNamed(context, '/${NavTab.values[index].name}');
     }
 
     return SafeArea(
@@ -288,12 +283,12 @@ class _UserPageState extends State<UserPage> {
                             ),
                         style: ElevatedButton.styleFrom(
                           minimumSize: const Size(0, 44),
-                          backgroundColor: const Color(0xFF39364B),
+                          backgroundColor: context.fb.btn,
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(22),
                           ),
                         ),
-                        icon: const Icon(
+                        icon: Icon(
                           Icons.edit_outlined,
                           size: 16,
                           color: _accent,
@@ -315,7 +310,7 @@ class _UserPageState extends State<UserPage> {
                           style: GoogleFonts.cinzel(
                             fontSize: 18,
                             fontWeight: FontWeight.bold,
-                            color: DeckColors.textTitle,
+                            color: context.fb.title,
                           ),
                         ),
                         Row(
@@ -456,7 +451,7 @@ class _UserPageState extends State<UserPage> {
 class _EmptyIllustration extends StatelessWidget {
   const _EmptyIllustration();
 
-  Widget _card(Color color, double height, double angle) {
+  Widget _card(BuildContext context, Color color, double height, double angle) {
     return Transform.rotate(
       angle: angle,
       child: Container(
@@ -465,7 +460,7 @@ class _EmptyIllustration extends StatelessWidget {
         decoration: BoxDecoration(
           color: color,
           borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: DeckColors.ink, width: 2),
+          border: Border.all(color: context.fb.ink, width: 2),
         ),
       ),
     );
@@ -482,29 +477,29 @@ class _EmptyIllustration extends StatelessWidget {
           Positioned(
             left: 8,
             top: 8,
-            child: _card(const Color(0xFF39364B), 80, -10 * pi / 180),
+            child: _card(context, context.fb.btn, 80, -10 * pi / 180),
           ),
           Positioned(
             right: 8,
             top: 8,
-            child: _card(const Color(0xFF3E3358), 80, 10 * pi / 180),
+            child: _card(context, context.fb.hdr, 80, 10 * pi / 180),
           ),
           Container(
             width: 62,
             height: 84,
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: DeckColors.surface,
+              color: context.fb.surface,
               borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: const Color(0xFFB692F6), width: 2),
-              boxShadow: const [
-                BoxShadow(color: Color(0xFF15121C), offset: Offset(0, 5)),
+              border: Border.all(color: context.fb.primary, width: 2),
+              boxShadow: [
+                BoxShadow(color: context.fb.shadow, offset: const Offset(0, 5)),
               ],
             ),
-            child: const Icon(
+            child: Icon(
               Icons.sync_rounded,
               size: 30,
-              color: Color(0xFFFFB800),
+              color: context.fb.secondary,
             ),
           ),
         ],

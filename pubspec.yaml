@@ -51,6 +51,7 @@ dependencies:
   flutter_svg: ^2.0.9
   google_fonts: ^4.0.4
   google_sign_in: ^7.2.0
+  shared_preferences: ^2.5.3
 
 dev_dependencies:
   flutter_test:
@@ -111,6 +112,7 @@ flutter:
     - assets/icons/stats/medal/
     - assets/icons/stats/flat/
     - assets/icons/badges/
+    - assets/icons/themes/
 
 flutter_native_splash:
   # This package generates native code to customize Flutter's default white native splash screen

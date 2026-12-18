@@ -1,11 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:forgebase/utils/deck_format.dart';
+import 'package:forgebase/theme/forge_theme.dart';
 import 'package:forgebase/utils/translate.dart';
 
 class SortBar extends StatelessWidget {
-  static const _accent = Color(0xFFB692F6);
-  static const _border = Color(0xFF3E3A4E);
-
   final String orderBy;
   final bool desc;
   final ValueChanged<String> onOrderChanged;
@@ -21,6 +18,7 @@ class SortBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final fb = context.fb;
     return Row(
       spacing: 8,
       children: [
@@ -29,7 +27,7 @@ class SortBar extends StatelessWidget {
             translate('HOME.SELECT_SORTING_METHOD'),
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 14, color: DeckColors.textMuted),
+            style: TextStyle(fontSize: 14, color: context.fb.subtle),
           ),
         ),
         ConstrainedBox(
@@ -37,8 +35,8 @@ class SortBar extends StatelessWidget {
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 12),
             decoration: BoxDecoration(
-              color: DeckColors.surface,
-              border: Border.all(color: _border),
+              color: fb.surface,
+              border: Border.all(color: fb.divider),
               borderRadius: BorderRadius.circular(10),
             ),
             child: DropdownButtonHideUnderline(
@@ -74,15 +72,15 @@ class SortBar extends StatelessWidget {
           width: 48,
           height: 48,
           decoration: BoxDecoration(
-            color: DeckColors.surface,
-            border: Border.all(color: _border),
+            color: fb.surface,
+            border: Border.all(color: fb.divider),
             borderRadius: BorderRadius.circular(10),
           ),
           child: IconButton(
             onPressed: () => onDescChanged(!desc),
             icon: Icon(
               desc ? Icons.arrow_downward_rounded : Icons.arrow_upward_rounded,
-              color: _accent,
+              color: fb.primary,
             ),
           ),
         ),

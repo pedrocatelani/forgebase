@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:forgebase/components/background.dart';
 import 'package:forgebase/components/house_avatar.dart';
+import 'package:forgebase/theme/forge_theme.dart';
 import 'package:forgebase/utils/deck_format.dart';
 import 'package:forgebase/utils/translate.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -13,8 +14,7 @@ class SyncSelectPage extends StatefulWidget {
 }
 
 class _SyncSelectPageState extends State<SyncSelectPage> {
-  static const _accent = Color(0xFFB692F6);
-  static const _shadow = Color(0xFF15121C);
+  Color get _accent => context.fb.primary;
 
   List<Map> _decks = [];
   final Set<String> _selected = {};
@@ -74,14 +74,14 @@ class _SyncSelectPageState extends State<SyncSelectPage> {
           child: Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: DeckColors.surface,
+              color: context.fb.surface,
               borderRadius: BorderRadius.circular(16),
               border: Border.all(
-                color: selected ? _accent : DeckColors.ink,
+                color: selected ? _accent : context.fb.ink,
                 width: 2,
               ),
-              boxShadow: const [
-                BoxShadow(color: _shadow, offset: Offset(0, 4)),
+              boxShadow: [
+                BoxShadow(color: context.fb.shadow, offset: const Offset(0, 4)),
               ],
             ),
             child: Row(
@@ -93,16 +93,16 @@ class _SyncSelectPageState extends State<SyncSelectPage> {
                     color: selected ? _accent : Colors.transparent,
                     borderRadius: BorderRadius.circular(6),
                     border: Border.all(
-                      color: selected ? _accent : DeckColors.textMuted,
+                      color: selected ? _accent : context.fb.subtle,
                       width: 2,
                     ),
                   ),
                   child:
                       selected
-                          ? const Icon(
+                          ? Icon(
                             Icons.check,
                             size: 16,
-                            color: Color(0xFF1C1B22),
+                            color: context.fb.onPrimary,
                           )
                           : null,
                 ),
@@ -119,7 +119,7 @@ class _SyncSelectPageState extends State<SyncSelectPage> {
                               child: HouseAvatar(
                                 name: '${houses[i]}',
                                 size: 26,
-                                borderColor: DeckColors.surface,
+                                borderColor: context.fb.surface,
                               ),
                             ),
                           const SizedBox(width: 8),
@@ -128,9 +128,9 @@ class _SyncSelectPageState extends State<SyncSelectPage> {
                               formatExpansion('${deck['expansion'] ?? ''}'),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 10,
-                                color: DeckColors.textMuted,
+                                color: context.fb.subtle,
                               ),
                             ),
                           ),
@@ -144,7 +144,7 @@ class _SyncSelectPageState extends State<SyncSelectPage> {
                         style: GoogleFonts.cinzel(
                           fontSize: 14,
                           fontWeight: FontWeight.bold,
-                          color: DeckColors.textTitle,
+                          color: context.fb.title,
                         ),
                       ),
                       if (abandoned) ...[
@@ -155,15 +155,15 @@ class _SyncSelectPageState extends State<SyncSelectPage> {
                             vertical: 2,
                           ),
                           decoration: BoxDecoration(
-                            color: const Color(0xFF3E3358),
+                            color: context.fb.hdr,
                             borderRadius: BorderRadius.circular(8),
                           ),
                           child: Text(
                             translate('EDIT_USER.SYNC_ABANDONED_TAG'),
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.bold,
-                              color: Color(0xFFFFB800),
+                              color: context.fb.secondary,
                             ),
                           ),
                         ),
@@ -185,7 +185,7 @@ class _SyncSelectPageState extends State<SyncSelectPage> {
                     style: GoogleFonts.cinzel(
                       fontSize: 18,
                       fontWeight: FontWeight.bold,
-                      color: DeckColors.ink,
+                      color: context.fb.ink,
                     ),
                   ),
                 ),
@@ -230,9 +230,9 @@ class _SyncSelectPageState extends State<SyncSelectPage> {
                     alignment: Alignment.centerLeft,
                     child: Text(
                       translate('EDIT_USER.SYNC_SELECT_HINT'),
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 13,
-                        color: DeckColors.textMuted,
+                        color: context.fb.subtle,
                       ),
                     ),
                   ),
@@ -247,9 +247,9 @@ class _SyncSelectPageState extends State<SyncSelectPage> {
                   top: false,
                   child: Container(
                     padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-                    decoration: const BoxDecoration(
-                      color: DeckColors.surfaceSunken,
-                      border: Border(top: BorderSide(color: DeckColors.ink)),
+                    decoration: BoxDecoration(
+                      color: context.fb.sunken,
+                      border: Border(top: BorderSide(color: context.fb.ink)),
                     ),
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
@@ -262,9 +262,9 @@ class _SyncSelectPageState extends State<SyncSelectPage> {
                               'total': _decks.length.toString(),
                             },
                           ),
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 13,
-                            color: DeckColors.textMuted,
+                            color: context.fb.subtle,
                           ),
                         ),
                         const SizedBox(height: 10),
@@ -273,8 +273,8 @@ class _SyncSelectPageState extends State<SyncSelectPage> {
                           style: ElevatedButton.styleFrom(
                             minimumSize: const Size(double.infinity, 52),
                             backgroundColor: _accent,
-                            foregroundColor: const Color(0xFF1C1B22),
-                            disabledBackgroundColor: const Color(0xFF39364B),
+                            foregroundColor: context.fb.onPrimary,
+                            disabledBackgroundColor: context.fb.btn,
                           ),
                           child: Text(
                             translate(

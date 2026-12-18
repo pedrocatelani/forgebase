@@ -50,7 +50,7 @@ Começou em 14/04/2025 como projeto de faculdade (Fatec São José do Rio Preto)
 
 ## 3. Stack
 
-- **Flutter / Dart** (SDK `^3.7.0`), tema escuro próprio (`geistoidTheme` em `lib/pages/forgebase.dart`).
+- **Flutter / Dart** (SDK `^3.7.0`), temas escuros próprios por casa (spec 12): `ForgeTheme` (`ThemeExtension`) em `lib/theme/forge_theme.dart`, aplicado por `ThemeController` (`ValueNotifier` em volta do `MaterialApp`, troca na hora). O último tema fica em cache no aparelho (`shared_preferences`, chave `house_theme`).
 - **Firebase**: projeto `forgebase-88b12`, com Auth (e-mail/senha e Google, via `google_sign_in`) e Cloud Firestore. As plataformas **Android** e **iOS** estão configuradas (`firebase.json`, `firebase_options.dart`).
 - **Plataformas-alvo**: **Android** e **iOS**. O iOS é compilado só pelo CI (IPA não assinado, spec 11), para sideload dos testadores. Há plano de uma versão **Windows**: evite APIs ou plugins exclusivos de mobile quando houver alternativa multiplataforma, e isole o que for exclusivo (scanner, câmera, WebView).
 - **HTTP**: pacote `http` para chamar a DoK.
@@ -68,6 +68,9 @@ Começou em 14/04/2025 como projeto de faculdade (Fatec São José do Rio Preto)
 lib/
   main.dart                  Inicializa EasyLocalization e Firebase
   firebase_options.dart      Gerado pelo FlutterFire
+  theme/
+    forge_theme.dart         HouseTheme (8 temas, preço, assets), ForgeTheme (tokens de cor), buildTheme e context.fb
+    theme_controller.dart    Tema ativo (ValueNotifier), cache local, apply e reset
   pages/                     Uma tela por arquivo; forgebase.dart define o MaterialApp e as rotas
   components/                Widgets reutilizáveis
   utils/
@@ -83,16 +86,21 @@ lib/
     search_text.dart         Normalização de texto e prefixos da busca de contas
     navigation.dart          openPlayer (o próprio uid abre /user) e openBadges
     swiss.dart               Lógica pura do suíço (classificação, emparelhamento, pontos); sem Firebase
+    star_aember.dart         Lógica pura da Star Æmber (marcos, ganhos, gastos, saldo derivado)
+    star_aember_service.dart Resumo, compra e troca de tema no perfil (Firestore)
+    changelog.dart           Lista fixa de novidades (número, data, chave `NEWS.Enn`) e controle da última vista
     tournaments.dart         Modelos e TournamentService (Firestore) dos torneios, inclusive `SealedDeck` e o vínculo do deck do selado
 assets/
   translations/{pt-BR,en,es}.json
   houses/<casa>.png          Ícones das casas (nome em minúsculas, só letras e números: "Star Alliance" vira staralliance.png)
   icons/stats/{medal,flat}/  Ícones SVG das estatísticas do deck (medalhão e versão chapada)
   icons/badges/<badge>_<estágio>.svg  Ícones das badges (6 badges × 4 estágios)
+  icons/themes/<casa>.svg    Silhuetas das casas e star_aember.svg (brancas; tingidas com ColorFilter)
   instructions/instructionN.jpg  Imagens dos carrosséis (1–10 Master Vault, 11–18 cadastro)
 specs/                       Specs de features e este documento
 tool/gen_stat_icons.py       Gera os SVGs de assets/icons/stats
 tool/gen_badge_icons.py      Gera os SVGs de assets/icons/badges
+tool/gen_theme_icons.py      Gera os SVGs de assets/icons/themes (não edite os SVGs à mão)
 ```
 
 Não existe camada de modelo: decks e usuários circulam como `Map<dynamic, dynamic>`. Não há gerência de estado: só `StatefulWidget` + `setState`.
@@ -106,14 +114,14 @@ Não existe camada de modelo: decks e usuários circulam como `Map<dynamic, dyna
 | `/register` | `RegisterPage` | Carrossel explica como obter a API Key da DoK |
 | `/user` | `UserPage` | Rota inicial quando há usuário logado. Perfil com a badge em exposição + "Meus decks" + botões de scanner, sincronizar com a DoK e busca. Sem decks, mostra o estado vazio (sincronizar ou escanear QR) |
 | `/home` | `HomePage` | Decks globais, sem `AppBar` (cabeçalho com título, subtítulo e busca sobre `CustomBackground`), janela deslizante de 60 decks (3 páginas de 20), `CardWidget.extent` fixo. A lupa abre `/search` |
-| `/settings` | `SettingsPage` | Idioma, "Enviar feedback", "Feedbacks recebidos" (só admin, com selo de novos) e link para About |
+| `/settings` | `SettingsPage` | Idioma, "Temas" (tema ativo e saldo de Star Æmber), "Novidades" (selo "Novo" enquanto a última entrada não foi vista), "Enviar feedback", "Feedbacks recebidos" (só admin, com selo de novos) e link para About |
 | `/about` | `AboutPage` | Localizada (pt-BR, en, es) |
 | `/edituser` | `EditUserPage` | Foto, sincronização com a DoK, troca de senha, logout, exclusão de conta, nome/API Key |
 | `/camera` | `QRScannerScreen` | Scanner de QR + entrada manual de ID. Argumento opcional `SealedScanArgs(code, name, place, openManual)`: em modo torneio (deck do selado) esconde a navbar, mostra cabeçalho com voltar e o nome do torneio, o diálogo "Deck encontrado!" avisa o ícone que o deck vai ganhar e `openManual` abre o diálogo de ID já no primeiro frame |
 | `/mastervault` | `MasterVault` | Recebe o ID (String) ou `SealedVaultArgs(id, sealed)` e abre keyforgegame.com. Em modo torneio, ao salvar: recusa deck já vinculado a outro selado, importa com `saveDeck` só se o deck não existe ou está abandonado, chama `linkSealedDeck` e volta para `/tournament` (`popUntil`) |
 | `/deck` | `DeckPage` | Recebe `{"id": vaulId}` e lê o deck do Firestore. Se existir `sealed_decks/{id}`, mostra o ícone da badge Torneios (por colocação) ao lado do nome e a seção "Torneio selado". No fim, botão "Abrir na DoK" |
 | `/sync-select` | `SyncSelectPage` | Seleção dos decks da DoK a trazer na sincronização (spec 08). Recebe a lista `pending` como argumento e devolve a lista escolhida via `pop`. Sem navbar |
-| `/player` | `PlayerPage` | Perfil público de outro jogador (spec 09). Recebe `{"uid"}`. Sem navbar |
+| `/player` | `PlayerPage` | Perfil público de outro jogador (spec 09). Recebe `{"uid"}`. Usa o tema do dono do perfil (`Theme(data: buildTheme(...))`) e mostra o selo "Tema <Casa>" quando não é o Padrão. Sem navbar |
 | `/search` | `SearchPage` | Busca com seletor Contas/Decks (spec 09). Sem navbar |
 | `/badges` | `BadgesPage` | Badges e progresso. Recebe `{"uid","name","deckCount","sasTop5","tournamentPoints","featured"}`; no próprio perfil, permite escolher a badge em exposição. Sem navbar |
 | `/tournaments` | `TournamentsPage` | Lista de torneios (spec 10), aba da navbar |
@@ -121,6 +129,9 @@ Não existe camada de modelo: decks e usuários circulam como `Map<dynamic, dyna
 | `/tournament/create` | `TournamentCreatePage` | Cria o torneio ou, com `{"code"}`, edita (só com inscrições abertas). Sem navbar |
 | `/tournament/join` | `TournamentJoinPage` | Entrar com código de 5 caracteres, taxa, selado e seletor de deck. Sem navbar |
 | `/tournament/add-player` | `TournamentAddPlayerPage` | Recebe `{"code"}`. Organizador adiciona jogador com conta (busca) ou sem conta (nome). Sem navbar |
+| `/themes` | `ThemesPage` | Loja e escolha do tema (spec 12): saldo de Star Æmber, grade dos 8 temas e folha com prévia, descrição e ação (usar, comprar, faltam N). Sem navbar |
+| `/star-aember` | `StarAemberPage` | Saldo, ganhas/gastas/disponíveis, progresso até o próximo marco de decks, conquistas e tabela "Como ganhar" (spec 12). Sem navbar |
+| `/news` | `NewsPage` | Novidades: linha do tempo das specs 12 a 01, lista fixa em `lib/utils/changelog.dart`. Ao abrir, marca a mais recente como vista (`shared_preferences`, chave `news_last_seen`). Sem navbar |
 | `/feedback` | `FeedbackPage` | Envio de feedback (spec 06). Sem navbar |
 | `/admin/feedbacks` | `AdminFeedbacksPage` | Lista paginada com filtros Todos/Novos/Lidos. Só admin: quem não é volta para `/settings`. Sem navbar |
 | `/admin/feedback` | `AdminFeedbackDetailPage` | Recebe `{"id": docId}`. Só admin. Sem navbar |
@@ -151,6 +162,10 @@ A navbar (`ForgebaseCrystalNavigationBar`) tem 4 abas, nesta ordem: `home`, `tou
 | `FeeCard` | Taxa de inscrição com a chave Pix e botão de copiar |
 | `sealed_deck_widgets.dart` | `SealedPendingCard`, `SealedLinkedCard`, `SealedDecksSection`, `SealedListBanner` e as cores por tier do ícone do selado (spec 10, adendo) |
 | `tournament_widgets.dart` | `TColors`, `TCard`, `TPill`, `TButton`, `TStepper`, `SasMedallion` e helpers (`runGuarded`, `formatMoney`) dos torneios |
+| `ForgeCard` (`forge_card.dart`) | Card com contorno `ink` e sombra sólida, nas cores do tema (spec 12) |
+| `SubPage` (`sub_page.dart`) | Esqueleto das telas sem navbar com `AppBar` transparente e `CustomBackground` |
+| `StarAemberIcon` / `StarAemberChip` (`star_aember_icon.dart`) | Ícone da moeda tingido pelo tema e chip com o saldo |
+| `ThemePreview` (`theme_preview.dart`) | Prévia de um tema (gradiente, silhueta, ícone da casa e 3 bolinhas) |
 | `DashedBorderPainter` | Borda tracejada dos estados vazios |
 | `ButtonNoOutline` | Botão transparente de largura total |
 | `PasswordField` | Campo de senha com botão para mostrar/ocultar |
@@ -184,7 +199,11 @@ Parte pública do usuário (spec 09). **Nunca inclua e-mail ou API Key aqui.**
 | `featured_badge` | string | Badge escolhida para exposição ou `''`. Guarda a escolha, nunca o estágio |
 | `deck_count`, `sas_top5` | número | Só para a lista da busca; o perfil recalcula pelos decks |
 | `tournament_points` | número (opcional) | Soma de `awards[uid]` dos torneios com `awarded_uids array-contains uid` (spec 10). Gravado por `syncProfile`; opcional nas regras para não quebrar versões antigas |
+| `theme` | string (opcional) | Tema ativo: `padrao` (padrão), `geistoid`, `redemption`, `sanctum`, `skyborn`, `untamed`, `saurian` ou `shadows` (spec 12). Precisa ser `padrao` ou estar em `owned_themes` |
+| `owned_themes` | lista de string (opcional) | Temas comprados (até 7, sem `padrao`). Gravado por `StarAemberService.buyTheme` com `arrayUnion` |
 | `updated_at` | timestamp | `serverTimestamp()` |
+
+O saldo de Star Æmber não é gravado: é derivado no cliente (marcos ganhos menos o preço dos temas em `owned_themes`, mínimo 0). Como os temas são cosméticos, a fraude no cliente é aceita (spec 12).
 
 Criado e atualizado por `syncProfile` (cadastro, abertura de `/user`, troca de nome ou foto e fim da sincronização com a DoK). Contas antigas só aparecem na busca depois de abrir a versão com a spec 09.
 
@@ -262,7 +281,7 @@ Campos ausentes na resposta viram `0`. A falta de `housesAndCards` lança `Forma
 |---|---|
 | `users/{userEmail}` | Leitura pelo dono (`request.auth.token.email == userEmail`) ou por admin (`is_admin`, para mostrar a foto do autor de um feedback; o documento inteiro, inclusive `api_key`, fica legível para admins). Exclusão só pelo dono. Criação e atualização só pelo dono, com os campos restritos a `user`, `api_key`, `user_image`, `language` e `is_admin`; `user` precisa ser o e-mail do dono e não pode mudar, e `is_admin` não pode ser criado nem alterado pelo app |
 | `decks/{deckId}` | Leitura para qualquer usuário autenticado (ranking global). Criação só com `user_email` igual ao e-mail do usuário e `vaulId` igual ao ID do documento. Atualização com `vaulId` inalterado e: o dono mantém ou abandona o deck (`user_email` vira `''`), ou qualquer usuário reivindica um deck abandonado (`user_email == ''`) para si. Exclusão negada. `owner_uid`, se enviado, só pode ser o `uid` de quem grava, `''` ou o valor anterior |
-| `profiles/{uid}` | Leitura para qualquer usuário autenticado. Criação, atualização e exclusão só pelo dono, com campos exatos e limites de tamanho (`tournament_points` é opcional) |
+| `profiles/{uid}` | Leitura para qualquer usuário autenticado. Criação, atualização e exclusão só pelo dono, com campos exatos e limites de tamanho (`tournament_points`, `theme` e `owned_themes` são opcionais; `theme` precisa ser `padrao` ou um tema de `owned_themes`) |
 | `tournaments/{code}` | Leitura para autenticados. Criação só pelo organizador (`status: open`, `current_round: 0`, código válido). Atualização pelo organizador com transições `open→running→finished`, campos de configuração só com o torneio aberto e `awards` só na transição para `finished` (até 3 entradas, valores 2/4/6/8/12/18); por outro usuário, só entrar ou sair (`player_uids` com o próprio `uid`, torneio aberto). Exclusão pelo organizador com o torneio não encerrado |
 | `tournaments/{code}/players/{pid}` | Leitura para autenticados. Criação com o torneio aberto pelo organizador (conta: `pid == uid`; sem conta: `g_...`) ou pelo próprio jogador; torneio selado exige deck vazio. Atualização pelo organizador (não encerrado) ou pelo jogador (só deck, com torneio aberto e não selado; `dropped` de `false` para `true` com torneio em andamento; ou só os campos de deck com torneio `finished` e `sealed`, desde que `getAfter(sealed_decks/{deck_id})` tenha o mesmo `code` e `uid`). Exclusão com o torneio aberto |
 | `sealed_decks/{deckId}` | Leitura para autenticados. Criação só pelo próprio `uid`, com campos exatos e tipos válidos, `linked_at == request.time`, torneio `finished` e `sealed` e `getAfter(players/{uid}).deck_id == deckId` (a unicidade vem do ID do documento). Sem `update`. Exclusão só pelo próprio `uid` e só se `getAfter(players/{uid}).deck_id != deckId` (troca de deck). Colocação e campanha vêm do cliente: as regras não recalculam |
@@ -302,6 +321,7 @@ Campos ausentes na resposta viram `0`. A falta de `housesAndCards` lança `Forma
 7. **Idioma** (`/settings`): grava em `users.language` e aplica com `setLocale`. Se der erro, volta ao idioma anterior.
 8. **Feedback** (`/feedback`): categoria + mensagem (10 a 1000 caracteres) gravadas em `feedbacks`, com limite de 60 s entre envios no cliente. Admins (`is_admin`) veem "Feedbacks recebidos" em `/settings`, listam por filtro (paginação de 20) e abrem o detalhe para marcar como lido/novo, copiar o e-mail e responder por `mailto:`.
 9. **Busca e perfil público**: em `/search`, Contas consulta `profiles` por `name_search arrayContains` (limite de 20) e Decks carrega a coleção inteira uma vez por abertura da tela, filtrando no cliente. O perfil também abre pelo nome do dono em `/deck`. As badges são calculadas a partir dos decks.
+10. **Temas e Star Æmber** (spec 12): ao entrar (e-mail ou Google) e ao abrir `/user`, `applyProfileTheme` lê `theme` do perfil e aplica; logout e exclusão da conta voltam ao Padrão. Em `/themes`, comprar grava `owned_themes` + `theme` e aplica na hora. `/player` mostra a tela no tema do dono (`Theme(data: buildTheme(...))`).
 
 ---
 
@@ -314,8 +334,8 @@ Campos ausentes na resposta viram `0`. A falta de `housesAndCards` lança `Forma
 - Commits no padrão Conventional Commits com escopo: `feat(lib/)`, `fix(userPage)`, `refactor(components)`.
 
 ### Textos e i18n
-- **Toda string visível passa por `translate('SECAO.CHAVE')`**, e a chave precisa existir nos **três** arquivos (`pt-BR`, `en`, `es`). Os arquivos JSON têm BOM UTF-8: mantenha.
-- Seções de chave atuais: `COMMON, AUTH, REGISTER, HOME, USER, EDIT_USER, SCANNER, DECK, MASTER_VAULT, FIREBASE, LANGUAGES, ABOUT, SETTINGS, FEEDBACK, NAV, BADGES, SEARCH, PLAYER, TOURNAMENT`. Prefira reaproveitar uma seção antes de criar outra.
+- **Toda string visível passa por `translate('SECAO.CHAVE')`**, e a chave precisa existir nos **três** arquivos (`pt-BR`, `en`, `es`). Os arquivos `pt-BR` e `es` têm BOM UTF-8 e o `en` não tem: mantenha como está.
+- Seções de chave atuais: `COMMON, AUTH, REGISTER, HOME, USER, EDIT_USER, SCANNER, DECK, MASTER_VAULT, FIREBASE, LANGUAGES, ABOUT, SETTINGS, THEMES, NEWS, FEEDBACK, NAV, BADGES, SEARCH, PLAYER, TOURNAMENT`. Prefira reaproveitar uma seção antes de criar outra.
 - Interpolação: `namedArgs` com `{nome}` no JSON.
 - Idioma novo: adicionar em `main.dart` (`supportedLocales`), em `language.dart` (as duas tabelas), nos itens de idioma das telas Settings/EditUser e criar o JSON.
 
@@ -327,7 +347,9 @@ Campos ausentes na resposta viram `0`. A falta de `housesAndCards` lança `Forma
 
 ### UI e navegação
 - Telas com navbar: `extendBody: true` + `ForgebaseCrystalNavigationBar` + `NavTab` (`crystal_nav_bar.dart`).
-- Use os componentes existentes antes de criar novos. A paleta está no tema (`#1C1B22` fundo, `#B692F6` primária, `#FFB800` secundária) e nos roxos `#8A50EE` (navbar) e `#8A109F` (ações).
+- Use os componentes existentes antes de criar novos.
+- **Cores: use `context.fb` (tokens do `ForgeTheme`), nunca `Color(0x...)` para cor neutra.** Só ficam fixas as cores com significado (faixas do SAS, Top x%, sinergia/antissinergia em `DeckColors`, `TColors.gold/green/red`, ícones de estatística, badges, raridade, Selado, pódio e status). Tela nova precisa funcionar nos 8 temas.
+- O splash nativo (`flutter_native_splash`, `#2A1A4A`) não segue o tema.
 - Feedback ao usuário via `SnackBar`. Depois de `await`, cheque `mounted` antes de usar o `context`.
 - Ao ligar o loading de ações assíncronas, faça guarda contra toque duplo (ver `_isSavingDeck` em `mastervault.dart`).
 

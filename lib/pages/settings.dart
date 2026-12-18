@@ -3,12 +3,17 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:forgebase/components/background.dart';
 import 'package:forgebase/components/crystal_nav_bar.dart';
+import 'package:forgebase/components/star_aember_icon.dart';
+import 'package:forgebase/pages/themes.dart';
+import 'package:forgebase/theme/forge_theme.dart';
+import 'package:forgebase/theme/theme_controller.dart';
 import 'package:forgebase/utils/_auth_services.dart';
 import 'package:forgebase/utils/_firebase_collections.dart';
+import 'package:forgebase/utils/changelog.dart';
 import 'package:forgebase/utils/language.dart';
+import 'package:forgebase/utils/star_aember_service.dart';
 import 'package:forgebase/utils/translate.dart';
 import 'package:google_fonts/google_fonts.dart';
-
 
 class SettingsPage extends StatefulWidget {
   const SettingsPage({super.key});
@@ -28,6 +33,8 @@ class _SettingsPageState extends State<SettingsPage> {
   bool _isSavingLanguage = false;
   bool _isAdmin = false;
   int _newFeedbacks = 0;
+  int? _balance;
+  bool _hasNews = false;
 
   @override
   void initState() {
@@ -41,6 +48,7 @@ class _SettingsPageState extends State<SettingsPage> {
         });
       });
       _loadAdmin();
+      _loadBalance();
       database.getUserLanguage(user!.email!).then((value) {
         if (!mounted) return;
         if (_hasUserSelectedLanguage) return;
@@ -50,6 +58,31 @@ class _SettingsPageState extends State<SettingsPage> {
         context.setLocale(localeFromLanguageCode(value));
       });
     }
+    _loadNews();
+  }
+
+  Future<void> _loadBalance() async {
+    try {
+      final summary = await StarAemberService().summary();
+      if (!mounted) return;
+      setState(() => _balance = summary.available);
+    } catch (_) {}
+  }
+
+  Future<void> _loadNews() async {
+    final seen = await lastSeenNews();
+    if (!mounted) return;
+    setState(() => _hasNews = hasUnseenChangelog(seen));
+  }
+
+  Future<void> _openThemes() async {
+    await Navigator.pushNamed(context, '/themes');
+    if (mounted) _loadBalance();
+  }
+
+  Future<void> _openNews() async {
+    await Navigator.pushNamed(context, '/news');
+    if (mounted) _loadNews();
   }
 
   Future<void> _loadAdmin() async {
@@ -74,6 +107,74 @@ class _SettingsPageState extends State<SettingsPage> {
     if (mounted) _loadNewFeedbacks();
   }
 
+  Widget _menuTile({
+    required Widget icon,
+    required String title,
+    required VoidCallback onPressed,
+    String? subtitle,
+    Widget? trailing,
+  }) {
+    final fb = context.fb;
+    return ElevatedButton(
+      onPressed: onPressed,
+      style: ElevatedButton.styleFrom(
+        minimumSize: const Size(double.infinity, 64),
+        backgroundColor: fb.btn,
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
+      ),
+      child: Row(
+        spacing: 12,
+        children: [
+          icon,
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+                if (subtitle != null)
+                  Text(
+                    subtitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 13, color: fb.muted),
+                  ),
+              ],
+            ),
+          ),
+          if (trailing != null) trailing,
+        ],
+      ),
+    );
+  }
+
+  Widget _newPill() {
+    final fb = context.fb;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+      decoration: BoxDecoration(
+        color: fb.secondary,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Text(
+        translate('SETTINGS.NEW'),
+        style: TextStyle(
+          color: fb.base,
+          fontSize: 12,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+    );
+  }
+
   Widget _filledButton({
     required IconData icon,
     required Color iconColor,
@@ -81,11 +182,12 @@ class _SettingsPageState extends State<SettingsPage> {
     required VoidCallback onPressed,
     int badge = 0,
   }) {
+    final fb = context.fb;
     return ElevatedButton(
       onPressed: onPressed,
       style: ElevatedButton.styleFrom(
         minimumSize: const Size(double.infinity, 60),
-        backgroundColor: const Color(0xFF39364B),
+        backgroundColor: fb.btn,
       ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
@@ -106,13 +208,13 @@ class _SettingsPageState extends State<SettingsPage> {
               padding: const EdgeInsets.symmetric(horizontal: 7),
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: const Color(0xFFFFB800),
+                color: fb.secondary,
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Text(
                 '$badge',
-                style: const TextStyle(
-                  color: Color(0xFF1C1B22),
+                style: TextStyle(
+                  color: fb.base,
                   fontSize: 13,
                   fontWeight: FontWeight.w700,
                 ),
@@ -234,16 +336,40 @@ class _SettingsPageState extends State<SettingsPage> {
                       ),
                     ),
                   ),
+                  _menuTile(
+                    icon: Icon(
+                      Icons.palette_outlined,
+                      color: context.fb.primary,
+                      size: 24,
+                    ),
+                    title: translate('SETTINGS.THEMES'),
+                    subtitle: themeName(ThemeController.instance.current),
+                    trailing:
+                        _balance == null
+                            ? null
+                            : StarAemberChip(amount: _balance!),
+                    onPressed: _openThemes,
+                  ),
+                  _menuTile(
+                    icon: Icon(
+                      Icons.star_outline_rounded,
+                      color: context.fb.secondary,
+                      size: 24,
+                    ),
+                    title: translate('SETTINGS.NEWS'),
+                    trailing: _hasNews ? _newPill() : null,
+                    onPressed: _openNews,
+                  ),
                   _filledButton(
                     icon: Icons.chat_bubble_outline,
-                    iconColor: const Color(0xFFFFB800),
+                    iconColor: context.fb.secondary,
                     label: translate('SETTINGS.SEND_FEEDBACK'),
                     onPressed: () => Navigator.pushNamed(context, '/feedback'),
                   ),
                   if (_isAdmin)
                     _filledButton(
                       icon: Icons.verified_user_outlined,
-                      iconColor: const Color(0xFFB692F6),
+                      iconColor: context.fb.primary,
                       label: translate('SETTINGS.RECEIVED_FEEDBACKS'),
                       badge: _newFeedbacks,
                       onPressed: _openAdminFeedbacks,
@@ -253,8 +379,8 @@ class _SettingsPageState extends State<SettingsPage> {
                         () => Navigator.pushReplacementNamed(context, '/about'),
                     style: ElevatedButton.styleFrom(
                       minimumSize: Size(double.infinity, 60),
-                      backgroundColor: Color.fromARGB(0, 255, 255, 255),
-                      shadowColor: Color.fromARGB(0, 255, 255, 255),
+                      backgroundColor: Colors.transparent,
+                      shadowColor: Colors.transparent,
                     ),
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
