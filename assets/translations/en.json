@@ -116,7 +116,8 @@
     "DECK_NOT_ADDED": "Deck not added!",
     "ID": "ID",
     "WRITE_ID_HINT": "Enter ID",
-    "WRITE_ID_TITLE": "Enter ID!"
+    "WRITE_ID_TITLE": "Enter ID!",
+    "DECK_FOUND_ID": "Deck: {id}"
   },
   "DECK": {
     "ACTION": "Action",
@@ -205,7 +206,15 @@
     "UPGRADE": "Upgrade",
     "OPEN_ON_DOK": "Open on Decks of KeyForge",
     "OPEN_ON_DOK_HINT": "See the cards and mark the deck as yours on DoK so it is included in the sync.",
-    "OPEN_ON_DOK_ERROR": "Could not open Decks of KeyForge."
+    "OPEN_ON_DOK_ERROR": "Could not open Decks of KeyForge.",
+    "SEALED_TITLE": "Sealed tournament",
+    "SEALED_CHAMPION": "Champion",
+    "SEALED_PODIUM": "Podium",
+    "SEALED_PLAYED": "Played",
+    "SEALED_ICON_CHAMPION": "Sealed tournament champion",
+    "SEALED_ICON_PODIUM": "Sealed tournament podium",
+    "SEALED_ICON_PLAYED": "Played a sealed tournament",
+    "SEALED_INFO": "{date} · {players} players · {wins}–{losses}"
   },
   "MASTER_VAULT": {
     "ID_COPIED": "ID copied!",
@@ -573,6 +582,30 @@
     "ERROR_NOT_OPEN": "Sign-ups for this tournament are already closed.",
     "ERROR_NOT_RUNNING": "The tournament is not in progress.",
     "ERROR_MIN_PLAYERS": "At least 2 players are needed.",
-    "ERROR_ROUND_OPEN": "Some tables are still unconfirmed."
+    "ERROR_ROUND_OPEN": "Some tables are still unconfirmed.",
+    "SEALED_PENDING_TITLE": "Register the deck you opened",
+    "SEALED_PENDING_TEXT": "Scan the QR code on the deck's identity card or type the ID to link it to this tournament.",
+    "SEALED_SCAN": "Scan deck",
+    "SEALED_TYPE_ID": "Type ID",
+    "SEALED_REGISTERED": "Deck registered · {place}",
+    "SEALED_CHANGE": "Change deck",
+    "SEALED_DECKS_TITLE": "Sealed decks",
+    "SEALED_DECKS_COUNT": "{done} of {total} registered",
+    "SEALED_NOT_REGISTERED": "Has not registered the deck yet",
+    "SEALED_NO_ACCOUNT_ROW": "No account: cannot register a deck",
+    "SEALED_PENDING_PILL": "Pending",
+    "SEALED_YOU": "(you)",
+    "SEALED_LIST_BANNER": "Register your deck",
+    "SEALED_LIST_SCAN": "Scan",
+    "SEALED_DECK_USED": "This deck is already linked to a sealed tournament.",
+    "SEALED_LINKED": "Deck linked to the tournament.",
+    "SEALED_SCAN_TITLE": "Scan tournament deck",
+    "SEALED_SCAN_SUBTITLE": "{name} · sealed",
+    "SEALED_SCAN_HINT": "Point the camera at the QR code on the identity card of the deck you opened.",
+    "SEALED_LINK_TEXT": "The deck will be linked to the tournament {name}.",
+    "SEALED_NOTE_CHAMPION": "Since you won, the deck gets the Dark Æmber icon.",
+    "SEALED_NOTE_PODIUM": "Since you made the podium, the deck gets the Æmber icon.",
+    "SEALED_NOTE_PLAYED": "Since you took part, the deck gets the Unforged icon.",
+    "PLACE_N": "#{n}"
   }
 }

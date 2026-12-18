@@ -2,16 +2,23 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:forgebase/components/background.dart';
 import 'package:forgebase/components/crystal_nav_bar.dart';
+import 'package:forgebase/components/sealed_deck_widgets.dart';
 import 'package:forgebase/components/tournament_widgets.dart';
 import 'package:forgebase/utils/tournaments.dart';
 import 'package:forgebase/utils/translate.dart';
 
 class _Entry {
-  const _Entry(this.tournament, this.myMatch, this.opponent);
+  const _Entry(
+    this.tournament,
+    this.myMatch,
+    this.opponent, {
+    this.pendingDeck = false,
+  });
 
   final Tournament tournament;
   final TournamentMatch? myMatch;
   final String opponent;
+  final bool pendingDeck;
 }
 
 class TournamentsPage extends StatefulWidget {
@@ -38,6 +45,18 @@ class _TournamentsPageState extends State<TournamentsPage> {
   }
 
   Future<_Entry> _entryFor(Tournament t) async {
+    if (t.isFinished && t.sealed) {
+      try {
+        return _Entry(
+          t,
+          null,
+          '',
+          pendingDeck: await _service.hasPendingSealedDeck(t),
+        );
+      } catch (_) {
+        return _Entry(t, null, '');
+      }
+    }
     if (!t.isRunning || _uid == null || !t.playerUids.contains(_uid)) {
       return _Entry(t, null, '');
     }
@@ -310,6 +329,7 @@ class _TournamentsPageState extends State<TournamentsPage> {
             ],
           ),
           if (e.myMatch != null) _myTable(e),
+          if (e.pendingDeck) const SealedListBanner(),
         ],
       ),
     );

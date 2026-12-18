@@ -82,7 +82,7 @@ lib/
     search_text.dart         Normalização de texto e prefixos da busca de contas
     navigation.dart          openPlayer (o próprio uid abre /user) e openBadges
     swiss.dart               Lógica pura do suíço (classificação, emparelhamento, pontos); sem Firebase
-    tournaments.dart         Modelos e TournamentService (Firestore) dos torneios
+    tournaments.dart         Modelos e TournamentService (Firestore) dos torneios, inclusive `SealedDeck` e o vínculo do deck do selado
 assets/
   translations/{pt-BR,en,es}.json
   houses/<casa>.png          Ícones das casas (nome em minúsculas, só letras e números: "Star Alliance" vira staralliance.png)
@@ -108,15 +108,15 @@ Não existe camada de modelo: decks e usuários circulam como `Map<dynamic, dyna
 | `/settings` | `SettingsPage` | Idioma, "Enviar feedback", "Feedbacks recebidos" (só admin, com selo de novos) e link para About |
 | `/about` | `AboutPage` | Localizada (pt-BR, en, es) |
 | `/edituser` | `EditUserPage` | Foto, sincronização com a DoK, troca de senha, logout, exclusão de conta, nome/API Key |
-| `/camera` | `QRScannerScreen` | Scanner de QR + entrada manual de ID |
-| `/mastervault` | `MasterVault` | Recebe o ID (String) como argumento e abre keyforgegame.com |
-| `/deck` | `DeckPage` | Recebe `{"id": vaulId}` e lê o deck do Firestore. No fim, botão "Abrir na DoK" |
+| `/camera` | `QRScannerScreen` | Scanner de QR + entrada manual de ID. Argumento opcional `SealedScanArgs(code, name, place, openManual)`: em modo torneio (deck do selado) esconde a navbar, mostra cabeçalho com voltar e o nome do torneio, o diálogo "Deck encontrado!" avisa o ícone que o deck vai ganhar e `openManual` abre o diálogo de ID já no primeiro frame |
+| `/mastervault` | `MasterVault` | Recebe o ID (String) ou `SealedVaultArgs(id, sealed)` e abre keyforgegame.com. Em modo torneio, ao salvar: recusa deck já vinculado a outro selado, importa com `saveDeck` só se o deck não existe ou está abandonado, chama `linkSealedDeck` e volta para `/tournament` (`popUntil`) |
+| `/deck` | `DeckPage` | Recebe `{"id": vaulId}` e lê o deck do Firestore. Se existir `sealed_decks/{id}`, mostra o ícone da badge Torneios (por colocação) ao lado do nome e a seção "Torneio selado". No fim, botão "Abrir na DoK" |
 | `/sync-select` | `SyncSelectPage` | Seleção dos decks da DoK a trazer na sincronização (spec 08). Recebe a lista `pending` como argumento e devolve a lista escolhida via `pop`. Sem navbar |
 | `/player` | `PlayerPage` | Perfil público de outro jogador (spec 09). Recebe `{"uid"}`. Sem navbar |
 | `/search` | `SearchPage` | Busca com seletor Contas/Decks (spec 09). Sem navbar |
 | `/badges` | `BadgesPage` | Badges e progresso. Recebe `{"uid","name","deckCount","sasTop5","tournamentPoints","featured"}`; no próprio perfil, permite escolher a badge em exposição. Sem navbar |
 | `/tournaments` | `TournamentsPage` | Lista de torneios (spec 10), aba da navbar |
-| `/tournament` | `TournamentPage` | Recebe `{"code"}`. Uma tela por estado (open, running, finished), em tempo real. Sem navbar |
+| `/tournament` | `TournamentPage` | Recebe `{"code"}`. Uma tela por estado (open, running, finished), em tempo real. Em torneio selado encerrado, mostra o card de pendência/deck registrado do jogador e a seção "Decks do selado". Sem navbar |
 | `/tournament/create` | `TournamentCreatePage` | Cria o torneio ou, com `{"code"}`, edita (só com inscrições abertas). Sem navbar |
 | `/tournament/join` | `TournamentJoinPage` | Entrar com código de 5 caracteres, taxa, selado e seletor de deck. Sem navbar |
 | `/tournament/add-player` | `TournamentAddPlayerPage` | Recebe `{"code"}`. Organizador adiciona jogador com conta (busca) ou sem conta (nome). Sem navbar |
@@ -148,6 +148,7 @@ A navbar (`ForgebaseCrystalNavigationBar`) tem 4 abas, nesta ordem: `home`, `tou
 | `MatchCard` / `MatchStatusPill` | Mesa do torneio com status (texto e cor), jogadores, decks e ações |
 | `StandingsTable` | Tabela V–D, SoS, SoSE, ±CH com legenda dos desempates |
 | `FeeCard` | Taxa de inscrição com a chave Pix e botão de copiar |
+| `sealed_deck_widgets.dart` | `SealedPendingCard`, `SealedLinkedCard`, `SealedDecksSection`, `SealedListBanner` e as cores por tier do ícone do selado (spec 10, adendo) |
 | `tournament_widgets.dart` | `TColors`, `TCard`, `TPill`, `TButton`, `TStepper`, `SasMedallion` e helpers (`runGuarded`, `formatMoney`) dos torneios |
 | `DashedBorderPainter` | Borda tracejada dos estados vazios |
 | `ButtonNoOutline` | Botão transparente de largura total |
@@ -194,6 +195,23 @@ Torneios suíços em melhor de 1 (spec 10). O ID do torneio é o código de entr
 - `matches/{mid}`: `mid = r{rodada}t{mesa}`; `round`, `table`, `a`, `b` (`b == ''` é bye), `a_uid`, `b_uid`, `status` (`pending`, `reported`, `confirmed`, `disputed`), `winner`, `keys_a`, `keys_b`, `reported_by`.
 - Pontos do top 3 (só com 4+ contas e 3+ rodadas): 4–7 contas 6/4/2, 8–15 12/8/4, 16+ 18/12/6. Jogador sem conta não recebe e não desloca os pontos.
 - Consultas sem `orderBy` no servidor (sem índice composto): `player_uids array-contains`, `owner_uid ==` e `awarded_uids array-contains`.
+
+### `sealed_decks/{vaulId}`
+
+Vínculo de um deck a um torneio selado (adendo da spec 10). Um deck só participa de **um** selado. Fica fora de `decks/{vaulId}` porque `insertDeck` regrava aquele documento inteiro.
+
+| Campo | Tipo | Descrição |
+|---|---|---|
+| `code` | string | Código do torneio |
+| `name` | string | Nome do torneio no momento do vínculo |
+| `uid` | string | Jogador que vinculou (`pid` em `players`) |
+| `place` | número | Colocação final (1 = campeão), de `computeStandings` |
+| `wins`, `losses` | número | Campanha |
+| `players` | número | Total de inscritos |
+| `date` | timestamp | Data do torneio (ou criação, se não houver data) |
+| `linked_at` | timestamp | `request.time` |
+
+Gravado por `TournamentService.linkSealedDeck` num único `WriteBatch` (cria o novo, atualiza `players/{uid}` e apaga o antigo numa troca). Ícone por colocação: 1º Æmber negro, 2º e 3º Æmber, demais Não forjado (`sealedTierForPlace`). A pendência de registrar o deck é o `deck_id` vazio do jogador com conta em torneio `finished` e `sealed`.
 
 ### `feedbacks/{id automático}`
 
@@ -245,7 +263,8 @@ Campos ausentes na resposta viram `0`. A falta de `housesAndCards` lança `Forma
 | `decks/{deckId}` | Leitura para qualquer usuário autenticado (ranking global). Criação só com `user_email` igual ao e-mail do usuário e `vaulId` igual ao ID do documento. Atualização com `vaulId` inalterado e: o dono mantém ou abandona o deck (`user_email` vira `''`), ou qualquer usuário reivindica um deck abandonado (`user_email == ''`) para si. Exclusão negada. `owner_uid`, se enviado, só pode ser o `uid` de quem grava, `''` ou o valor anterior |
 | `profiles/{uid}` | Leitura para qualquer usuário autenticado. Criação, atualização e exclusão só pelo dono, com campos exatos e limites de tamanho (`tournament_points` é opcional) |
 | `tournaments/{code}` | Leitura para autenticados. Criação só pelo organizador (`status: open`, `current_round: 0`, código válido). Atualização pelo organizador com transições `open→running→finished`, campos de configuração só com o torneio aberto e `awards` só na transição para `finished` (até 3 entradas, valores 2/4/6/8/12/18); por outro usuário, só entrar ou sair (`player_uids` com o próprio `uid`, torneio aberto). Exclusão pelo organizador com o torneio não encerrado |
-| `tournaments/{code}/players/{pid}` | Leitura para autenticados. Criação com o torneio aberto pelo organizador (conta: `pid == uid`; sem conta: `g_...`) ou pelo próprio jogador; torneio selado exige deck vazio. Atualização pelo organizador (não encerrado) ou pelo jogador (só deck, com torneio aberto e não selado, ou `dropped` de `false` para `true` com torneio em andamento). Exclusão com o torneio aberto |
+| `tournaments/{code}/players/{pid}` | Leitura para autenticados. Criação com o torneio aberto pelo organizador (conta: `pid == uid`; sem conta: `g_...`) ou pelo próprio jogador; torneio selado exige deck vazio. Atualização pelo organizador (não encerrado) ou pelo jogador (só deck, com torneio aberto e não selado; `dropped` de `false` para `true` com torneio em andamento; ou só os campos de deck com torneio `finished` e `sealed`, desde que `getAfter(sealed_decks/{deck_id})` tenha o mesmo `code` e `uid`). Exclusão com o torneio aberto |
+| `sealed_decks/{deckId}` | Leitura para autenticados. Criação só pelo próprio `uid`, com campos exatos e tipos válidos, `linked_at == request.time`, torneio `finished` e `sealed` e `getAfter(players/{uid}).deck_id == deckId` (a unicidade vem do ID do documento). Sem `update`. Exclusão só pelo próprio `uid` e só se `getAfter(players/{uid}).deck_id != deckId` (troca de deck). Colocação e campanha vêm do cliente: as regras não recalculam |
 | `tournaments/{code}/matches/{mid}` | Leitura para autenticados. Criação e exclusão pelo organizador. Atualização com o torneio `running`: organizador grava o resultado da rodada atual; participante reporta (`reported`, resultado válido) ou confirma/contesta o reporte do oponente |
 | `feedbacks/{id}` | Criação por qualquer usuário autenticado, com campos exatos, `user_email` igual ao do token, categoria, idioma e `status: 'new'` válidos, mensagem de 10 a 1000 caracteres e `created_at == request.time`. Leitura só para admin (`isAdmin()`, via `get` em `users/{email}.is_admin`). Atualização só de `status` (`new` \| `read`), só admin. Exclusão negada |
 | Qualquer outro caminho | Negado |
@@ -275,7 +294,7 @@ Campos ausentes na resposta viram `0`. A falta de `housesAndCards` lança `Forma
 
 1. **Cadastro**: nome, e-mail, senha, confirmação, API Key DoK e idioma. A API Key é validada → cria o usuário no Auth → `users/{email}` → `/home`.
 2. **Login**: Auth → lê `language` → `setLocale` → `/home`. "Esqueci a senha" usa `sendPasswordResetEmail`. **Login com Google** (`google_sign_in` 7.x, `signInWithGoogle`): se `users/{email}` existe, aplica o idioma e vai a `/home`; senão vai a `/complete-profile` (`completeProfile` valida a API Key como no cadastro e cria o documento). Contas só Google reautenticam com Google ao excluir a conta e não têm troca de senha. Exige SHA-1/SHA-256 no Firebase e `google-services.json` com `oauth_client`.
-3. **Adicionar deck por QR/ID**: `/camera` lê o QR (últimos 17 caracteres sem hífen) ou recebe o ID digitado → `/mastervault` com o ID → o usuário copia o ID, busca o deck na WebView do Master Vault e toca em salvar → o app pega os **últimos 36 caracteres da URL atual** como UUID → `saveDeck` → DoK `v3/decks` (se a DoK não conhece o deck, ele é importado pelo `POST /api/decks/{id}/import` e o `GET` é refeito; ID inexistente mostra `DECK_NOT_ON_DOK`) → Firestore → `/user`.
+3. **Adicionar deck por QR/ID** (no deck do selado de um torneio, ver adendo da spec 10: `/camera` e `/mastervault` recebem os argumentos do torneio e, no fim, vinculam o deck em vez de ir para `/user`): `/camera` lê o QR (últimos 17 caracteres sem hífen) ou recebe o ID digitado → `/mastervault` com o ID → o usuário copia o ID, busca o deck na WebView do Master Vault e toca em salvar → o app pega os **últimos 36 caracteres da URL atual** como UUID → `saveDeck` → DoK `v3/decks` (se a DoK não conhece o deck, ele é importado pelo `POST /api/decks/{id}/import` e o `GET` é refeito; ID inexistente mostra `DECK_NOT_ON_DOK`) → Firestore → `/user`.
 4. **Sincronizar com a DoK** (botão em `/user`, estado vazio de `/user` e botão em `/edituser`, via `runDoKSync`): em duas etapas. 1) `syncDoK` chama `importDoKDecks` (qualquer falha vira `status` 0 ou o HTTP da DoK) e, para cada deck (blocos de 10 em paralelo), lê `decks/{vaulId}`: atualiza se for do usuário e `_needsUpdate` (campos de SAS/estatísticas mudaram, falta `owner_name` ou alguma carta não tem `rarity`), ignora se tiver outro dono, e **não grava** decks inexistentes ou abandonados: vão para `pending` (com `abandoned: true` quando for o caso). Devolve um `DeckSyncResult` (updated, unchanged, failed, ownedByOthers, pending). 2) O diálogo de resumo pergunta se o usuário quer trazer os pendentes (**Trazer todos**, **Selecionar decks** em `/sync-select` ou **Agora não**); `importSelectedDecks` relê cada deck, reaplica as regras de posse e grava (`DeckImportResult`: added, claimed, failed, ownedByOthers). Erros por status (401, 429, 0, outro) viram SnackBar.
 5. **Decks globais** (`/home`): `orderBy` em `sas | name | aerc | synergy`, crescente ou decrescente. Janela deslizante de no máximo 60 decks: `startAfterDocument(lastDoc).limit(20)` para baixo e `endBeforeDocument(firstDoc).limitToLast(20)` para cima, a ~600 px da borda, com `jumpTo` compensando os 20 itens removidos/inseridos (card de altura fixa). A busca fica em `/search`.
 6. **Meus decks** (`/user`): stream em `decks where user_email == email`, com ordenação e busca feitas no cliente.

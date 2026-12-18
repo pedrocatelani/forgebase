@@ -1,9 +1,11 @@
 import 'package:carousel_slider/carousel_slider.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:forgebase/utils/_firebase_collections.dart';
 import 'package:forgebase/utils/dok_api.dart';
+import 'package:forgebase/utils/tournaments.dart';
 import 'package:forgebase/utils/translate.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
@@ -32,6 +34,48 @@ class _MasterVaultState extends State<MasterVault> {
     setState(() {
       _showInstructions = false;
     });
+  }
+
+  Future<void> _linkSealed(String dokId, SealedScanArgs sealed) async {
+    final service = TournamentService();
+    final existing = await service.sealedDeck(dokId);
+    if (!mounted) return;
+    if (existing != null &&
+        !(existing.code == sealed.code && existing.uid == user!.uid)) {
+      _showSnackBar(translate('TOURNAMENT.SEALED_DECK_USED'));
+      return;
+    }
+    final deckRef = FirebaseFirestore.instance.collection('decks').doc(dokId);
+    var snapshot = await deckRef.get();
+    if (!mounted) return;
+    if (!snapshot.exists || snapshot.data()?['user_email'] == '') {
+      final saved = await database.saveDeck(
+        dokId,
+        user!.email!,
+        context,
+        onStage: (stage) {
+          if (stage == DeckFetchStage.importing && mounted) {
+            _showSnackBar(translate('MASTER_VAULT.IMPORTING_ON_DOK'));
+          }
+        },
+      );
+      if (!saved || !mounted) return;
+      snapshot = await deckRef.get();
+    }
+    final data = snapshot.data();
+    final tournament = await service.getTournament(sealed.code);
+    if (data == null || tournament == null) {
+      throw const TournamentException('TOURNAMENT.ERROR_GENERIC');
+    }
+    await service.linkSealedDeck(tournament, {...data, 'vaulId': dokId});
+    if (!mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    Navigator.popUntil(context, ModalRoute.withName('/tournament'));
+    messenger
+      ..clearSnackBars()
+      ..showSnackBar(
+        SnackBar(content: Text(translate('TOURNAMENT.SEALED_LINKED'))),
+      );
   }
 
   late final WebViewController _controller;
@@ -73,7 +117,9 @@ class _MasterVaultState extends State<MasterVault> {
 
   @override
   Widget build(BuildContext context) {
-    final idDeck = ModalRoute.of(context)!.settings.arguments as String;
+    final args = ModalRoute.of(context)!.settings.arguments;
+    final sealed = args is SealedVaultArgs ? args.sealed : null;
+    final idDeck = args is SealedVaultArgs ? args.id : args as String;
     return Scaffold(
       appBar: AppBar(title: Text(translate('MASTER_VAULT.TITLE'))),
       body: Stack(
@@ -245,6 +291,10 @@ class _MasterVaultState extends State<MasterVault> {
           }
 
           try {
+            if (sealed != null) {
+              await _linkSealed(dokId, sealed);
+              return;
+            }
             final deckSaved = await database.saveDeck(
               dokId,
               user!.email!,
@@ -271,11 +321,13 @@ class _MasterVaultState extends State<MasterVault> {
             }
 
             _showSnackBar(
-              translate(
-                error is FormatException
-                    ? 'MASTER_VAULT.INCOMPLETE_DECK_DATA'
-                    : 'MASTER_VAULT.SAVE_ERROR',
-              ),
+              error is TournamentException || sealed != null
+                  ? tournamentError(error)
+                  : translate(
+                    error is FormatException
+                        ? 'MASTER_VAULT.INCOMPLETE_DECK_DATA'
+                        : 'MASTER_VAULT.SAVE_ERROR',
+                  ),
             );
           } finally {
             if (mounted) {

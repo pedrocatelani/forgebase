@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:forgebase/utils/badges.dart';
 import 'package:forgebase/utils/swiss.dart';
 import 'package:forgebase/utils/translate.dart';
 
@@ -231,6 +232,87 @@ List<SwissPlayer> toSwissPlayers(List<TournamentPlayer> players) {
         joinedOrder: i,
       ),
   ];
+}
+
+BadgeTier sealedTierForPlace(int place) {
+  if (place == 1) return BadgeTier.darkAember;
+  if (place == 2 || place == 3) return BadgeTier.aember;
+  return BadgeTier.unforged;
+}
+
+class SealedDeck {
+  const SealedDeck({
+    required this.id,
+    required this.code,
+    required this.name,
+    required this.uid,
+    required this.place,
+    required this.wins,
+    required this.losses,
+    required this.players,
+    required this.date,
+  });
+
+  factory SealedDeck.fromMap(String id, Map<String, dynamic> data) {
+    return SealedDeck(
+      id: id,
+      code: _str(data['code']),
+      name: _str(data['name']),
+      uid: _str(data['uid']),
+      place: _int(data['place']),
+      wins: _int(data['wins']),
+      losses: _int(data['losses']),
+      players: _int(data['players']),
+      date: _date(data['date']),
+    );
+  }
+
+  final String id;
+  final String code;
+  final String name;
+  final String uid;
+  final int place;
+  final int wins;
+  final int losses;
+  final int players;
+  final DateTime? date;
+
+  BadgeTier get tier => sealedTierForPlace(place);
+}
+
+class SealedPlacement {
+  const SealedPlacement({
+    required this.place,
+    required this.wins,
+    required this.losses,
+    required this.players,
+  });
+
+  final int place;
+  final int wins;
+  final int losses;
+  final int players;
+}
+
+class SealedScanArgs {
+  const SealedScanArgs({
+    required this.code,
+    required this.name,
+    required this.place,
+    this.openManual = false,
+  });
+
+  final String code;
+  final String name;
+  final int place;
+  final bool openManual;
+}
+
+class SealedVaultArgs {
+  const SealedVaultArgs({required this.id, required this.sealed});
+
+  final String id;
+  final SealedScanArgs sealed;
 }
 
 class TournamentService {
@@ -498,6 +580,94 @@ class TournamentService {
       'deck_expansion': _str(deck?['expansion']),
       'deck_sas': sas is num ? sas : 0,
     });
+  }
+
+  Future<SealedDeck?> sealedDeck(String vaulId) async {
+    if (vaulId.isEmpty) return null;
+    final snapshot = await _db.collection('sealed_decks').doc(vaulId).get();
+    final data = snapshot.data();
+    return data == null ? null : SealedDeck.fromMap(snapshot.id, data);
+  }
+
+  Future<bool> sealedDeckExists(String vaulId) async {
+    final snapshot = await _db.collection('sealed_decks').doc(vaulId).get();
+    return snapshot.exists;
+  }
+
+  Future<SealedPlacement?> placementOf(Tournament t, String uid) async {
+    final results = await Future.wait([getPlayers(t.code), getMatches(t.code)]);
+    final players = results[0] as List<TournamentPlayer>;
+    final matches = results[1] as List<TournamentMatch>;
+    final standings = computeStandings(toSwissPlayers(players), [
+      for (final m in matches) m.toSwiss(),
+    ]);
+    for (final s in standings) {
+      if (s.player.uid == uid) {
+        return SealedPlacement(
+          place: s.rank,
+          wins: s.wins,
+          losses: s.losses,
+          players: players.length,
+        );
+      }
+    }
+    return null;
+  }
+
+  Future<bool> hasPendingSealedDeck(Tournament t) async {
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    if (uid == null || !t.isFinished || !t.sealed) return false;
+    if (!t.playerUids.contains(uid)) return false;
+    final snapshot = await _doc(t.code).collection('players').doc(uid).get();
+    final data = snapshot.data();
+    return data != null && _str(data['deck_id']).isEmpty;
+  }
+
+  Future<void> linkSealedDeck(Tournament t, Map<String, dynamic> deck) async {
+    final uid = _user.uid;
+    final newId = _str(deck['vaulId']);
+    if (newId.isEmpty || !t.isFinished || !t.sealed) {
+      throw const TournamentException('TOURNAMENT.ERROR_GENERIC');
+    }
+    final playerRef = _doc(t.code).collection('players').doc(uid);
+    final playerSnapshot = await playerRef.get();
+    final player = playerSnapshot.data();
+    if (player == null) {
+      throw const TournamentException('TOURNAMENT.ERROR_GENERIC');
+    }
+    final oldId = _str(player['deck_id']);
+    if (oldId == newId) return;
+    final sealedRef = _db.collection('sealed_decks').doc(newId);
+    if ((await sealedRef.get()).exists) {
+      throw const TournamentException('TOURNAMENT.SEALED_DECK_USED');
+    }
+    final placement = await placementOf(t, uid);
+    if (placement == null) {
+      throw const TournamentException('TOURNAMENT.ERROR_GENERIC');
+    }
+    final sas = deck['sas'];
+    final batch = _db.batch();
+    batch.set(sealedRef, {
+      'code': t.code,
+      'name': t.name,
+      'uid': uid,
+      'place': placement.place,
+      'wins': placement.wins,
+      'losses': placement.losses,
+      'players': placement.players,
+      'date': Timestamp.fromDate(t.date ?? t.createdAt ?? DateTime.now()),
+      'linked_at': FieldValue.serverTimestamp(),
+    });
+    batch.update(playerRef, {
+      'deck_id': newId,
+      'deck_name': _str(deck['name']),
+      'deck_expansion': _str(deck['expansion']),
+      'deck_sas': sas is num ? sas : 0,
+    });
+    if (oldId.isNotEmpty) {
+      batch.delete(_db.collection('sealed_decks').doc(oldId));
+    }
+    await batch.commit();
   }
 
   Future<void> addAccountPlayer(
