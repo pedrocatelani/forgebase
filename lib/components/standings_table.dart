@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:forgebase/components/tournament_widgets.dart';
-import 'package:forgebase/utils/deck_format.dart';
+import 'package:forgebase/theme/forge_theme.dart';
 import 'package:forgebase/utils/swiss.dart';
 import 'package:forgebase/utils/translate.dart';
 
@@ -18,10 +18,10 @@ class StandingsTable extends StatelessWidget {
   final String? myUid;
   final bool showLegend;
 
-  static const _headStyle = TextStyle(
+  TextStyle _headStyle(BuildContext context) => TextStyle(
     fontSize: 11,
     fontWeight: FontWeight.bold,
-    color: TColors.muted,
+    color: context.fb.muted,
     letterSpacing: 0.6,
   );
 
@@ -44,24 +44,27 @@ class StandingsTable extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
                 child: Row(
                   children: [
-                    SizedBox(width: 24, child: Text('#', style: _headStyle)),
+                    SizedBox(
+                      width: 24,
+                      child: Text('#', style: _headStyle(context)),
+                    ),
                     Expanded(
                       child: Text(
                         translate('TOURNAMENT.COL_PLAYER').toUpperCase(),
-                        style: _headStyle,
+                        style: _headStyle(context),
                       ),
                     ),
                     _cell(
                       translate('TOURNAMENT.COL_RECORD'),
                       44,
-                      style: _headStyle,
+                      style: _headStyle(context),
                     ),
-                    _cell('SoS', 34, style: _headStyle),
-                    _cell('SoSE', 38, style: _headStyle),
+                    _cell('SoS', 34, style: _headStyle(context)),
+                    _cell('SoSE', 38, style: _headStyle(context)),
                     _cell(
                       translate('TOURNAMENT.COL_KEYS'),
                       34,
-                      style: _headStyle,
+                      style: _headStyle(context),
                     ),
                   ],
                 ),
@@ -70,7 +73,7 @@ class StandingsTable extends StatelessWidget {
             ],
           ),
         ),
-        if (showLegend) _legend(),
+        if (showLegend) _legend(context),
       ],
     );
   }
@@ -82,7 +85,7 @@ class StandingsTable extends StatelessWidget {
     return Container(
       constraints: const BoxConstraints(minHeight: 48),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-      color: mine ? const Color(0xFF2E2540) : null,
+      color: mine ? context.fb.hdr.withValues(alpha: 0.5) : null,
       child: Row(
         children: [
           SizedBox(
@@ -92,7 +95,7 @@ class StandingsTable extends StatelessWidget {
               style: TextStyle(
                 fontFamily: titleStyle().fontFamily,
                 fontWeight: FontWeight.bold,
-                color: s.rank <= 3 ? TColors.gold : DeckColors.textPrimary,
+                color: s.rank <= 3 ? TColors.gold : context.fb.text,
               ),
             ),
           ),
@@ -118,7 +121,7 @@ class StandingsTable extends StatelessWidget {
                     if (!s.player.hasAccount)
                       TPill(
                         translate('TOURNAMENT.NO_ACCOUNT'),
-                        border: const Color(0xFF6E6886),
+                        border: context.fb.divider,
                       ),
                   ],
                 ),
@@ -153,7 +156,7 @@ class StandingsTable extends StatelessWidget {
                       ? TColors.green
                       : s.keyDiff < 0
                       ? TColors.red
-                      : DeckColors.textPrimary,
+                      : context.fb.text,
             ),
           ),
         ],
@@ -161,7 +164,7 @@ class StandingsTable extends StatelessWidget {
     );
   }
 
-  Widget _legend() {
+  Widget _legend(BuildContext context) {
     return TCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -174,7 +177,7 @@ class StandingsTable extends StatelessWidget {
           for (var i = 1; i <= 6; i++)
             Text(
               '$i. ${translate('TOURNAMENT.TIEBREAK_$i')}',
-              style: const TextStyle(fontSize: 13, color: TColors.muted),
+              style: TextStyle(fontSize: 13, color: context.fb.muted),
             ),
         ],
       ),

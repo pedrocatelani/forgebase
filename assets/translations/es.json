@@ -279,9 +279,130 @@
   },
   "SETTINGS": {
     "ABOUT_US": "Sobre nosotros",
+    "NEW": "Nuevo",
+    "NEWS": "Novedades",
     "RECEIVED_FEEDBACKS": "Comentarios recibidos",
     "SEND_FEEDBACK": "Enviar comentarios",
+    "THEMES": "Temas",
     "TITLE": "Configuración"
+  },
+  "THEMES": {
+    "TITLE": "Temas",
+    "STAR_AEMBER": "Star Æmber",
+    "BALANCE": "Saldo",
+    "HOW_TO_EARN": "Cómo ganar",
+    "IN_USE": "En uso",
+    "OWNED": "Adquirido",
+    "PRICE": "{n} Star Æmber",
+    "USE": "Usar tema",
+    "BUY": "Comprar por {n} Star Æmber",
+    "MISSING": "Faltan {n} Star Æmber",
+    "CURRENT": "Tema en uso",
+    "CONFIRM_TITLE": "¿Comprar tema?",
+    "CONFIRM_BODY": "¿Comprar el tema {name} por {n} Star Æmber? El saldo se descontará y el tema se aplicará al instante.",
+    "CANCEL": "Cancelar",
+    "CONFIRM": "Comprar",
+    "BOUGHT": "Tema {name} adquirido y aplicado.",
+    "APPLIED": "Tema {name} aplicado.",
+    "LOAD_ERROR": "No se pudo cargar el saldo.",
+    "RETRY": "Intentar de nuevo",
+    "ERROR_NO_USER": "Inicia sesión para usar los temas.",
+    "ERROR_OWNED": "Ya tienes este tema.",
+    "ERROR_INSUFFICIENT": "Saldo de Star Æmber insuficiente.",
+    "ERROR_NOT_OWNED": "Aún no tienes este tema.",
+    "ERROR_GENERIC": "No se pudo completar. Inténtalo de nuevo.",
+    "EARNED": "ganadas",
+    "SPENT": "gastadas",
+    "AVAILABLE": "disponibles",
+    "NEXT_MILESTONE": "Próximo hito",
+    "NEXT_MILESTONE_INFO": "Faltan {n} decks para +{reward} Star Æmber",
+    "ACHIEVEMENTS": "Tus logros",
+    "ROW_DECKS": "Hitos de decks",
+    "ROW_PLAYED": "Torneos jugados",
+    "ROW_PODIUMS": "Podios",
+    "ROW_ORGANIZED": "Torneos organizados",
+    "EARN_TITLE": "Cómo ganar",
+    "EARN_DECKS": "Por cada {n} decks que tienes",
+    "EARN_PLAYED": "Torneo finalizado en el que jugaste con cuenta (abandonar a mitad también cuenta)",
+    "EARN_PODIUM_1": "Podio: 1.er lugar",
+    "EARN_PODIUM_2": "Podio: 2.º lugar",
+    "EARN_PODIUM_3": "Podio: 3.er lugar",
+    "EARN_PODIUM_NOTE": "El podio solo cuenta en torneos que reparten puntos (4+ cuentas y 3+ rondas).",
+    "EARN_ORGANIZED": "Torneo finalizado que organizaste, con {n}+ jugadores (con o sin cuenta)",
+    "EARN_NOTE": "Si pierdes decks y la ganancia cae por debajo de lo gastado, los temas comprados siguen siendo tuyos y el saldo muestra 0.",
+    "NAME": {
+      "PADRAO": "Estándar",
+      "GEISTOID": "Geistoid",
+      "REDEMPTION": "Redemption",
+      "SANCTUM": "Sanctum",
+      "SKYBORN": "Skyborn",
+      "UNTAMED": "Untamed",
+      "SAURIAN": "Saurian",
+      "SHADOWS": "Shadows"
+    },
+    "DESC": {
+      "PADRAO": "El aspecto de siempre de ForgeBase. Gratis y sin símbolo de fondo.",
+      "GEISTOID": "Morado espectral y luz de linterna, con el fantasma de Geistoid al fondo.",
+      "REDEMPTION": "Carmesí y dorado, con el escudo de Redemption al fondo.",
+      "SANCTUM": "Azul real y dorado, con el ojo de Sanctum al fondo.",
+      "SKYBORN": "Azul cielo, crema y naranja, con el remolino de Skyborn al fondo.",
+      "UNTAMED": "Verde selva y naranja, con la máscara de Untamed al fondo.",
+      "SAURIAN": "Turquesa y dorado sobre crema, con el amonite de Saurian al fondo.",
+      "SHADOWS": "Grafito nocturno, dorado e índigo, con la piedra de tres agujeros de Shadows al fondo."
+    }
+  },
+  "NEWS": {
+    "TITLE": "Novedades",
+    "SUBTITLE": "Qué cambió en ForgeBase",
+    "NEW": "Nuevo",
+    "E12": {
+      "TITLE": "Temas de las casas",
+      "TEXT": "Temas de Geistoid, Redemption, Sanctum, Skyborn, Untamed, Saurian y Shadows, tienda con Star Æmber y esta pantalla de novedades."
+    },
+    "E11": {
+      "TITLE": "App para iPhone",
+      "TEXT": "Versión de prueba de ForgeBase para iOS."
+    },
+    "E10": {
+      "TITLE": "Torneos",
+      "TEXT": "Crea torneos suizos, reporta partidas, gana puntos y juega sellado."
+    },
+    "E09": {
+      "TITLE": "Perfiles públicos e insignias",
+      "TEXT": "Mira el perfil de otros jugadores, busca cuentas y consigue insignias."
+    },
+    "E08": {
+      "TITLE": "Nuevos decks de DoK",
+      "TEXT": "La sincronización trae decks que aún no están en la app, y tú eliges cuáles."
+    },
+    "E07": {
+      "TITLE": "Inicio de sesión con Google",
+      "TEXT": "Entra con Google, decks globales más livianos y una nueva pantalla de apertura."
+    },
+    "E06": {
+      "TITLE": "Comentarios",
+      "TEXT": "Envía sugerencias y errores directo al equipo."
+    },
+    "E05": {
+      "TITLE": "Sincronización más confiable",
+      "TEXT": "Resumen de lo que cambió al sincronizar con DoK."
+    },
+    "E04": {
+      "TITLE": "Cartas del deck",
+      "TEXT": "Lista de cartas, botón Reconstruir y dueño del deck."
+    },
+    "E03": {
+      "TITLE": "Nuevo aspecto",
+      "TEXT": "Tarjeta de deck, estadísticas y página Sobre nosotros rediseñadas."
+    },
+    "E02": {
+      "TITLE": "Íconos de estadísticas",
+      "TEXT": "Cada estadística del deck ganó un ícono."
+    },
+    "E01": {
+      "TITLE": "Más seguridad",
+      "TEXT": "Reglas de acceso a los datos reforzadas."
+    }
   },
   "FEEDBACK": {
     "ADMIN_BADGE": "Admin",
@@ -391,7 +512,8 @@
     "ERROR": "No se pudo cargar el perfil.",
     "RETRY": "Intentar de nuevo",
     "NO_DECKS": "Este jugador aún no tiene mazos.",
-    "VIEW_PROFILE": "Ver el perfil de {name}"
+    "VIEW_PROFILE": "Ver el perfil de {name}",
+    "THEME_CHIP": "Tema {name}"
   },
   "TOURNAMENT": {
     "TITLE": "Torneos",

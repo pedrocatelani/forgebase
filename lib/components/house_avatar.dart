@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:forgebase/theme/forge_theme.dart';
 import 'package:forgebase/utils/deck_format.dart';
 
 class HouseAvatar extends StatelessWidget {
@@ -15,14 +16,14 @@ class HouseAvatar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final fallback = Container(
-      color: DeckColors.surface,
+      color: context.fb.surface,
       alignment: Alignment.center,
       child: Text(
         name.isEmpty ? '?' : name[0].toUpperCase(),
         style: TextStyle(
           fontSize: size * 0.45,
           fontWeight: FontWeight.bold,
-          color: DeckColors.textPrimary,
+          color: context.fb.text,
         ),
       ),
     );

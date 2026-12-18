@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:forgebase/theme/forge_theme.dart';
 import 'package:forgebase/components/tournament_widgets.dart';
 import 'package:forgebase/utils/deck_format.dart';
 import 'package:forgebase/utils/translate.dart';
@@ -19,7 +20,7 @@ Future<DeckPick?> showDeckPicker(
   return showModalBottomSheet<DeckPick>(
     context: context,
     isScrollControlled: true,
-    backgroundColor: DeckColors.surface,
+    backgroundColor: context.fb.surface,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
     ),
@@ -87,7 +88,7 @@ class _DeckPickerSheetState extends State<DeckPickerSheet> {
                   Expanded(
                     child: Text(
                       translate('TOURNAMENT.PICK_DECK'),
-                      style: titleStyle(20),
+                      style: titleStyle(20, context.fb.title),
                     ),
                   ),
                   IconButton(
@@ -106,7 +107,7 @@ class _DeckPickerSheetState extends State<DeckPickerSheet> {
                 onChanged: (_) => setState(() {}),
                 decoration: InputDecoration(
                   hintText: translate('TOURNAMENT.SEARCH_DECK'),
-                  prefixIcon: const Icon(Icons.search, color: TColors.primary),
+                  prefixIcon: Icon(Icons.search, color: context.fb.primary),
                   suffixIcon:
                       _search.text.isEmpty
                           ? null
@@ -116,18 +117,15 @@ class _DeckPickerSheetState extends State<DeckPickerSheet> {
                             onPressed: () => setState(_search.clear),
                           ),
                   filled: true,
-                  fillColor: TColors.field,
+                  fillColor: context.fb.sunken,
                   contentPadding: const EdgeInsets.symmetric(vertical: 14),
                   enabledBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(24),
-                    borderSide: const BorderSide(color: TColors.primary),
+                    borderSide: BorderSide(color: context.fb.primary),
                   ),
                   focusedBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(24),
-                    borderSide: const BorderSide(
-                      color: TColors.primary,
-                      width: 2,
-                    ),
+                    borderSide: BorderSide(color: context.fb.primary, width: 2),
                   ),
                 ),
               ),
@@ -182,7 +180,7 @@ class _DeckPickerSheetState extends State<DeckPickerSheet> {
                   'TOURNAMENT.DECKS_FOUND',
                   namedArgs: {'count': '${decks.length}', 'total': '$total'},
                 ),
-            style: const TextStyle(fontSize: 13, color: TColors.muted),
+            style: TextStyle(fontSize: 13, color: context.fb.muted),
           ),
         ),
         for (final deck in decks)
@@ -196,8 +194,8 @@ class _DeckPickerSheetState extends State<DeckPickerSheet> {
           onPressed: () => Navigator.pop(context, const DeckPick(null)),
           style: OutlinedButton.styleFrom(
             minimumSize: const Size(double.infinity, 52),
-            foregroundColor: DeckColors.textPrimary,
-            side: const BorderSide(color: Color(0xFF4A4660)),
+            foregroundColor: context.fb.text,
+            side: BorderSide(color: context.fb.divider),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(14),
             ),
@@ -234,8 +232,8 @@ class _DeckTile extends StatelessWidget {
         child: Container(
           constraints: const BoxConstraints(minHeight: 64),
           padding: const EdgeInsets.symmetric(vertical: 8),
-          decoration: const BoxDecoration(
-            border: Border(bottom: BorderSide(color: Color(0xFF34313F))),
+          decoration: BoxDecoration(
+            border: Border(bottom: BorderSide(color: context.fb.divider)),
           ),
           child: Row(
             spacing: 12,
@@ -254,15 +252,15 @@ class _DeckTile extends StatelessWidget {
                     ),
                     Text(
                       formatExpansion('${deck['expansion'] ?? ''}'),
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12,
-                        color: DeckColors.textMuted,
+                        color: context.fb.subtle,
                       ),
                     ),
                   ],
                 ),
               ),
-              if (selected) const Icon(Icons.check, color: TColors.primary),
+              if (selected) Icon(Icons.check, color: context.fb.primary),
             ],
           ),
         ),

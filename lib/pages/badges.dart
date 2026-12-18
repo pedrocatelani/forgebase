@@ -4,9 +4,9 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:forgebase/components/background.dart';
 import 'package:forgebase/components/badge_icon.dart';
+import 'package:forgebase/theme/forge_theme.dart';
 import 'package:forgebase/utils/_firebase_collections.dart';
 import 'package:forgebase/utils/badges.dart';
-import 'package:forgebase/utils/deck_format.dart';
 import 'package:forgebase/utils/translate.dart';
 import 'package:google_fonts/google_fonts.dart';
 
@@ -18,8 +18,8 @@ class BadgesPage extends StatefulWidget {
 }
 
 class _BadgesPageState extends State<BadgesPage> {
-  static const _accent = Color(0xFFB692F6);
-  static const _muted = Color(0xFFC4BFD6);
+  Color get _accent => context.fb.primary;
+  Color get _muted => context.fb.muted;
 
   final FirebaseColletion database = FirebaseColletion();
   StreamSubscription<PublicProfile?>? _profileSub;
@@ -139,7 +139,7 @@ class _BadgesPageState extends State<BadgesPage> {
             style: GoogleFonts.cinzel(
               fontSize: 20,
               fontWeight: FontWeight.bold,
-              color: DeckColors.textTitle,
+              color: context.fb.title,
             ),
           ),
         ),
@@ -167,7 +167,7 @@ class _BadgesPageState extends State<BadgesPage> {
       excludeSemantics: true,
       onTap: () => setState(() => _selected = badge),
       child: Material(
-        color: selected ? const Color(0xFF39364B) : Colors.transparent,
+        color: selected ? context.fb.btn : Colors.transparent,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(14),
           side: BorderSide(
@@ -205,7 +205,7 @@ class _BadgesPageState extends State<BadgesPage> {
           style: GoogleFonts.cinzel(
             fontSize: 24,
             fontWeight: FontWeight.bold,
-            color: DeckColors.textTitle,
+            color: context.fb.title,
           ),
         ),
         Text(
@@ -219,7 +219,7 @@ class _BadgesPageState extends State<BadgesPage> {
         Text(
           translate(badge.descriptionKey),
           textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 15, height: 1.4, color: _muted),
+          style: TextStyle(fontSize: 15, height: 1.4, color: _muted),
         ),
       ],
     );
@@ -260,7 +260,7 @@ class _BadgesPageState extends State<BadgesPage> {
                 textAlign: TextAlign.end,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 14, color: _muted),
+                style: TextStyle(fontSize: 14, color: _muted),
               ),
             ),
           ],
@@ -269,7 +269,7 @@ class _BadgesPageState extends State<BadgesPage> {
           borderRadius: BorderRadius.circular(6),
           child: Container(
             height: 12,
-            color: const Color(0xFF15121C),
+            color: context.fb.shadow,
             alignment: Alignment.centerLeft,
             child: FractionallySizedBox(
               widthFactor: _stats.progress(badge),
@@ -285,18 +285,18 @@ class _BadgesPageState extends State<BadgesPage> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       decoration: BoxDecoration(
-        color: DeckColors.surfaceSunken,
+        color: context.fb.sunken,
         borderRadius: BorderRadius.circular(14),
       ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         spacing: 8,
         children: [
-          const Icon(Icons.lock_outline, size: 18, color: _muted),
+          Icon(Icons.lock_outline, size: 18, color: _muted),
           Flexible(
             child: Text(
               translate('BADGES.COMING_SOON'),
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 15,
                 fontWeight: FontWeight.bold,
                 color: _muted,
@@ -312,11 +312,11 @@ class _BadgesPageState extends State<BadgesPage> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 12),
       decoration: BoxDecoration(
-        color: DeckColors.surface,
+        color: context.fb.surface,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: DeckColors.ink, width: 2),
-        boxShadow: const [
-          BoxShadow(color: Color(0xFF15121C), offset: Offset(0, 5)),
+        border: Border.all(color: context.fb.ink, width: 2),
+        boxShadow: [
+          BoxShadow(color: context.fb.shadow, offset: const Offset(0, 5)),
         ],
       ),
       child: Row(
@@ -361,7 +361,7 @@ class _BadgesPageState extends State<BadgesPage> {
           textAlign: TextAlign.center,
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
-          style: const TextStyle(fontSize: 12, color: _muted),
+          style: TextStyle(fontSize: 12, color: _muted),
         ),
       ],
     );
@@ -385,15 +385,15 @@ class _BadgesPageState extends State<BadgesPage> {
         style: ElevatedButton.styleFrom(
           minimumSize: const Size(double.infinity, 52),
           backgroundColor: _accent,
-          foregroundColor: const Color(0xFF1C1B22),
+          foregroundColor: context.fb.onPrimary,
           disabledBackgroundColor:
-              highlighted ? const Color(0xFF39364B) : DeckColors.surface,
+              highlighted ? context.fb.btn : context.fb.surface,
           disabledForegroundColor:
-              highlighted ? DeckColors.textPrimary : DeckColors.textMuted,
+              highlighted ? context.fb.text : context.fb.subtle,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(14),
             side: BorderSide(
-              color: highlighted ? _accent : const Color(0xFF3E3A4E),
+              color: highlighted ? _accent : context.fb.divider,
               width: 1.5,
             ),
           ),

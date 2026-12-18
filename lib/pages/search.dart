@@ -6,6 +6,7 @@ import 'package:forgebase/components/background.dart';
 import 'package:forgebase/components/badge_icon.dart';
 import 'package:forgebase/components/card.dart';
 import 'package:forgebase/components/profile_header.dart';
+import 'package:forgebase/theme/forge_theme.dart';
 import 'package:forgebase/utils/_firebase_collections.dart';
 import 'package:forgebase/utils/badges.dart';
 import 'package:forgebase/utils/deck_format.dart';
@@ -24,8 +25,8 @@ class SearchPage extends StatefulWidget {
 }
 
 class _SearchPageState extends State<SearchPage> {
-  static const _accent = Color(0xFFB692F6);
-  static const _muted = Color(0xFFC4BFD6);
+  Color get _accent => context.fb.primary;
+  Color get _muted => context.fb.muted;
 
   final FirebaseColletion database = FirebaseColletion();
   final TextEditingController _controller = TextEditingController();
@@ -161,14 +162,14 @@ class _SearchPageState extends State<SearchPage> {
             constraints: const BoxConstraints(minHeight: 48),
             padding: const EdgeInsets.only(left: 14, right: 2),
             decoration: BoxDecoration(
-              color: DeckColors.surface,
+              color: context.fb.surface,
               borderRadius: BorderRadius.circular(24),
               border: Border.all(color: _accent, width: 1.5),
             ),
             child: Row(
               spacing: 8,
               children: [
-                const Icon(Icons.search, size: 18, color: _accent),
+                Icon(Icons.search, size: 18, color: _accent),
                 Expanded(
                   child: TextField(
                     controller: _controller,
@@ -193,7 +194,7 @@ class _SearchPageState extends State<SearchPage> {
                       minWidth: 44,
                       minHeight: 44,
                     ),
-                    icon: const Icon(Icons.close, size: 18, color: _muted),
+                    icon: Icon(Icons.close, size: 18, color: _muted),
                     onPressed: _clear,
                   ),
               ],
@@ -208,9 +209,9 @@ class _SearchPageState extends State<SearchPage> {
     return Container(
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: DeckColors.surfaceSunken,
+        color: context.fb.sunken,
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: const Color(0xFF3E3A4E)),
+        border: Border.all(color: context.fb.divider),
       ),
       child: Row(
         spacing: 4,
@@ -244,7 +245,7 @@ class _SearchPageState extends State<SearchPage> {
       label: translate(labelKey),
       onTap: () => _setMode(mode),
       child: Material(
-        color: selected ? const Color(0xFF8347E6) : Colors.transparent,
+        color: selected ? context.fb.strong : Colors.transparent,
         borderRadius: BorderRadius.circular(20),
         child: InkWell(
           borderRadius: BorderRadius.circular(20),
@@ -289,7 +290,7 @@ class _SearchPageState extends State<SearchPage> {
     return Text(
       translate(key),
       textAlign: TextAlign.center,
-      style: const TextStyle(fontSize: 15, color: DeckColors.textMuted),
+      style: TextStyle(fontSize: 15, color: context.fb.subtle),
     );
   }
 
@@ -353,8 +354,8 @@ class _SearchPageState extends State<SearchPage> {
       onTap: () => openPlayer(context, profile.uid),
       child: Container(
         constraints: const BoxConstraints(minHeight: 68),
-        decoration: const BoxDecoration(
-          border: Border(bottom: BorderSide(color: Color(0xFF34313F))),
+        decoration: BoxDecoration(
+          border: Border(bottom: BorderSide(color: context.fb.divider)),
         ),
         child: Row(
           spacing: 12,
@@ -381,9 +382,9 @@ class _SearchPageState extends State<SearchPage> {
                           : 'SEARCH.DECK_COUNT_OTHER',
                       namedArgs: {'count': '$count'},
                     ),
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 13,
-                      color: DeckColors.textMuted,
+                      color: context.fb.subtle,
                     ),
                   ),
                 ],

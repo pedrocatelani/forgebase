@@ -1,5 +1,6 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:forgebase/theme/forge_theme.dart';
 import 'package:forgebase/components/background.dart';
 import 'package:forgebase/utils/_firebase_collections.dart';
 import 'package:forgebase/utils/feedback_category.dart';
@@ -80,10 +81,10 @@ class _FeedbackPageState extends State<FeedbackPage> {
   Widget _sectionLabel(String key) {
     return Text(
       translate(key),
-      style: const TextStyle(
+      style: TextStyle(
         fontSize: 13,
         fontWeight: FontWeight.w500,
-        color: Color(0xFFB692F6),
+        color: context.fb.primary,
         letterSpacing: 0.5,
       ),
     );
@@ -116,10 +117,10 @@ class _FeedbackPageState extends State<FeedbackPage> {
                 children: [
                   Text(
                     translate('FEEDBACK.INTRO'),
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 15,
                       height: 1.45,
-                      color: Color(0xFFE4DDF5),
+                      color: context.fb.text,
                     ),
                   ),
                   Column(
@@ -137,20 +138,20 @@ class _FeedbackPageState extends State<FeedbackPage> {
                               selected: _category == c,
                               onSelected: (_) => setState(() => _category = c),
                               showCheckmark: false,
-                              selectedColor: const Color(0xFFB692F6),
+                              selectedColor: context.fb.primary,
                               backgroundColor: Colors.transparent,
                               side: BorderSide(
                                 color:
                                     _category == c
-                                        ? const Color(0xFFB692F6)
-                                        : const Color(0xFF6E6A80),
+                                        ? context.fb.primary
+                                        : context.fb.divider,
                               ),
                               labelStyle: TextStyle(
                                 fontSize: 14,
                                 fontWeight: FontWeight.w500,
                                 color:
                                     _category == c
-                                        ? const Color(0xFF1C1B22)
+                                        ? context.fb.base
                                         : Colors.white,
                               ),
                               shape: RoundedRectangleBorder(
@@ -199,28 +200,28 @@ class _FeedbackPageState extends State<FeedbackPage> {
                       vertical: 12,
                     ),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF2A2930),
+                      color: context.fb.surface,
                       borderRadius: BorderRadius.circular(14),
                     ),
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       spacing: 10,
                       children: [
-                        const Padding(
+                        Padding(
                           padding: EdgeInsets.only(top: 1),
                           child: Icon(
                             Icons.info_outline,
                             size: 18,
-                            color: Color(0xFFB692F6),
+                            color: context.fb.primary,
                           ),
                         ),
                         Expanded(
                           child: Text(
                             translate('FEEDBACK.PRIVACY'),
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 13,
                               height: 1.4,
-                              color: Color(0xFFD4CFE2),
+                              color: context.fb.muted,
                             ),
                           ),
                         ),
@@ -231,10 +232,10 @@ class _FeedbackPageState extends State<FeedbackPage> {
                     onPressed: enabled ? _send : null,
                     style: ElevatedButton.styleFrom(
                       minimumSize: const Size(double.infinity, 60),
-                      backgroundColor: const Color(0xFF8A109F),
+                      backgroundColor: context.fb.action,
                       foregroundColor: Colors.white,
-                      disabledBackgroundColor: const Color(0xFF4A4558),
-                      disabledForegroundColor: const Color(0xFFB7B2C6),
+                      disabledBackgroundColor: context.fb.btn,
+                      disabledForegroundColor: context.fb.muted,
                     ),
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,

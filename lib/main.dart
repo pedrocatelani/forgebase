@@ -4,6 +4,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:forgebase/firebase_options.dart';
 import 'package:forgebase/pages/forgebase.dart';
+import 'package:forgebase/theme/theme_controller.dart';
 import 'package:forgebase/utils/_firebase_collections.dart';
 
 Future<String> _resolveInitialRoute() async {
@@ -11,7 +12,8 @@ Future<String> _resolveInitialRoute() async {
   if (user == null) return '/login';
   try {
     final email = user.email?.trim().toLowerCase() ?? '';
-    if (email.isNotEmpty && !await FirebaseColletion().userDocumentExists(email)) {
+    if (email.isNotEmpty &&
+        !await FirebaseColletion().userDocumentExists(email)) {
       return '/complete-profile';
     }
   } catch (_) {}
@@ -21,15 +23,12 @@ Future<String> _resolveInitialRoute() async {
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await EasyLocalization.ensureInitialized();
-  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform,);
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+  await ThemeController.instance.loadCached();
   final initialRoute = await _resolveInitialRoute();
   runApp(
     EasyLocalization(
-      supportedLocales: const [
-        Locale('pt', 'BR'),
-        Locale('en'),
-        Locale('es'),
-      ],
+      supportedLocales: const [Locale('pt', 'BR'), Locale('en'), Locale('es')],
       path: 'assets/translations',
       fallbackLocale: const Locale('pt', 'BR'),
       child: ForgeBaseApp(initialRoute: initialRoute),

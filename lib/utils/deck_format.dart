@@ -4,12 +4,6 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
 class DeckColors {
-  static const ink = Color(0xFF1B1020);
-  static const surface = Color(0xFF2A2930);
-  static const surfaceSunken = Color(0xFF25232D);
-  static const textPrimary = Color(0xFFECEAF2);
-  static const textTitle = Color(0xFFF6EEDB);
-  static const textMuted = Color(0xFFA9A4BC);
   static const positive = Color(0xFF8EE07E);
   static const negative = Color(0xFFFF8A73);
 }

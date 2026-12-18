@@ -1,7 +1,7 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:forgebase/theme/forge_theme.dart';
 import 'package:forgebase/utils/_firebase_collections.dart';
-import 'package:forgebase/utils/deck_format.dart';
 import 'package:forgebase/utils/translate.dart';
 import 'package:google_fonts/google_fonts.dart';
 
@@ -134,10 +134,6 @@ class _SyncSummaryDialog extends StatelessWidget {
 
   final DeckSyncResult result;
 
-  static const _accent = Color(0xFFB692F6);
-  static const _amber = Color(0xFFFFB800);
-  static const _button = Color(0xFF39364B);
-
   Widget _line(IconData icon, String key, int count) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
@@ -153,11 +149,11 @@ class _SyncSummaryDialog extends StatelessWidget {
     );
   }
 
-  Widget _chip(String text) {
+  Widget _chip(ForgeTheme fb, String text) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
-        color: _button,
+        color: fb.btn,
         borderRadius: BorderRadius.circular(12),
       ),
       child: Text(
@@ -169,7 +165,7 @@ class _SyncSummaryDialog extends StatelessWidget {
     );
   }
 
-  Widget _pendingBlock() {
+  Widget _pendingBlock(ForgeTheme fb) {
     final pending = result.pending;
     final names = pending.take(3).map((d) => '${d['name']}').toList();
     final extra = pending.length - names.length;
@@ -179,9 +175,9 @@ class _SyncSummaryDialog extends StatelessWidget {
       margin: const EdgeInsets.only(top: 12),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: DeckColors.surfaceSunken,
+        color: fb.sunken,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: _amber),
+        border: Border.all(color: fb.secondary),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -193,8 +189,8 @@ class _SyncSummaryDialog extends StatelessWidget {
                 width: 48,
                 height: 48,
                 alignment: Alignment.center,
-                decoration: const BoxDecoration(
-                  color: _amber,
+                decoration: BoxDecoration(
+                  color: fb.secondary,
                   shape: BoxShape.circle,
                 ),
                 child: Text(
@@ -202,7 +198,7 @@ class _SyncSummaryDialog extends StatelessWidget {
                   style: GoogleFonts.cinzel(
                     fontSize: 20,
                     fontWeight: FontWeight.bold,
-                    color: const Color(0xFF1C1B22),
+                    color: fb.base,
                   ),
                 ),
               ),
@@ -223,8 +219,8 @@ class _SyncSummaryDialog extends StatelessWidget {
             spacing: 6,
             runSpacing: 6,
             children: [
-              for (final name in names) _chip(name),
-              if (extra > 0) _chip('+$extra'),
+              for (final name in names) _chip(fb, name),
+              if (extra > 0) _chip(fb, '+$extra'),
             ],
           ),
           if (abandoned > 0) ...[
@@ -234,7 +230,7 @@ class _SyncSummaryDialog extends StatelessWidget {
                 'EDIT_USER.SYNC_PENDING_ABANDONED',
                 namedArgs: {'count': abandoned.toString()},
               ),
-              style: const TextStyle(fontSize: 12, color: DeckColors.textMuted),
+              style: TextStyle(fontSize: 12, color: fb.subtle),
             ),
           ],
         ],
@@ -266,6 +262,7 @@ class _SyncSummaryDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final hasPending = result.pending.isNotEmpty;
+    final fb = context.fb;
 
     return AlertDialog(
       title: Text(translate('EDIT_USER.SYNC_DONE_TITLE')),
@@ -302,7 +299,7 @@ class _SyncSummaryDialog extends StatelessWidget {
                   'EDIT_USER.SYNC_FAILED',
                   result.failed,
                 ),
-              if (hasPending) _pendingBlock(),
+              if (hasPending) _pendingBlock(fb),
             ],
             if (hasPending) ...[
               const SizedBox(height: 16),
@@ -312,16 +309,16 @@ class _SyncSummaryDialog extends StatelessWidget {
                   'EDIT_USER.SYNC_BRING_ALL',
                   namedArgs: {'count': result.pending.length.toString()},
                 ),
-                _accent,
-                const Color(0xFF1C1B22),
+                fb.primary,
+                fb.base,
                 _PendingChoice.all,
               ),
               const SizedBox(height: 8),
               _filled(
                 context,
                 translate('EDIT_USER.SYNC_SELECT'),
-                _button,
-                DeckColors.textPrimary,
+                fb.btn,
+                fb.text,
                 _PendingChoice.select,
               ),
             ],

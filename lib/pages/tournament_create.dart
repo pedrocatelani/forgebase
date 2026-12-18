@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:forgebase/theme/forge_theme.dart';
 import 'package:forgebase/components/background.dart';
 import 'package:forgebase/components/tournament_widgets.dart';
 import 'package:forgebase/utils/tournaments.dart';
@@ -184,7 +185,7 @@ class _TournamentCreatePageState extends State<TournamentCreatePage> {
     padding: const EdgeInsets.only(bottom: 6),
     child: Text(
       text,
-      style: const TextStyle(fontWeight: FontWeight.bold, color: TColors.muted),
+      style: TextStyle(fontWeight: FontWeight.bold, color: context.fb.muted),
     ),
   );
 
@@ -209,7 +210,7 @@ class _TournamentCreatePageState extends State<TournamentCreatePage> {
                                 ? 'TOURNAMENT.EDIT_TITLE'
                                 : 'TOURNAMENT.CREATE_TITLE',
                           ),
-                          style: titleStyle(20),
+                          style: titleStyle(20, context.fb.title),
                         ),
                       ),
                     ],
@@ -260,6 +261,7 @@ class _TournamentCreatePageState extends State<TournamentCreatePage> {
                   maxLength: 60,
                   textCapitalization: TextCapitalization.sentences,
                   decoration: tFieldDecoration(
+                    context,
                     hint: translate('TOURNAMENT.FIELD_NAME_HINT'),
                   ).copyWith(errorText: _nameError),
                 ),
@@ -279,8 +281,8 @@ class _TournamentCreatePageState extends State<TournamentCreatePage> {
                           minimumSize: const Size(0, 52),
                           alignment: Alignment.centerLeft,
                           foregroundColor: Colors.white,
-                          backgroundColor: TColors.field,
-                          side: const BorderSide(color: Color(0xFF4A4660)),
+                          backgroundColor: context.fb.sunken,
+                          side: BorderSide(color: context.fb.divider),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(12),
                           ),
@@ -326,10 +328,7 @@ class _TournamentCreatePageState extends State<TournamentCreatePage> {
                     Expanded(
                       child: Text(
                         translate('TOURNAMENT.ROUNDS_HINT'),
-                        style: const TextStyle(
-                          fontSize: 13,
-                          color: TColors.muted,
-                        ),
+                        style: TextStyle(fontSize: 13, color: context.fb.muted),
                       ),
                     ),
                   ],
@@ -369,6 +368,7 @@ class _TournamentCreatePageState extends State<TournamentCreatePage> {
                       FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
                     ],
                     decoration: tFieldDecoration(
+                      context,
                       prefix: 'R\$ ',
                     ).copyWith(errorText: _feeError),
                   ),
@@ -382,12 +382,13 @@ class _TournamentCreatePageState extends State<TournamentCreatePage> {
                     controller: _pix,
                     maxLength: 140,
                     decoration: tFieldDecoration(
+                      context,
                       hint: translate('TOURNAMENT.FIELD_PIX_HINT'),
                     ).copyWith(errorText: _pixError),
                   ),
                   Text(
                     translate('TOURNAMENT.FIELD_PIX_NOTE'),
-                    style: const TextStyle(fontSize: 13, color: TColors.muted),
+                    style: TextStyle(fontSize: 13, color: context.fb.muted),
                   ),
                 ],
               ),

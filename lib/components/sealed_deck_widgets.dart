@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:forgebase/components/badge_icon.dart';
 import 'package:forgebase/components/tournament_widgets.dart';
+import 'package:forgebase/theme/forge_theme.dart';
 import 'package:forgebase/utils/badges.dart';
 import 'package:forgebase/utils/deck_format.dart';
 import 'package:forgebase/utils/swiss.dart';
@@ -202,10 +203,7 @@ class SealedLinkedCard extends StatelessWidget {
                 ),
                 Text(
                   '${formatExpansion(player.deckExpansion)} · SAS ${player.deckSas.round()}',
-                  style: const TextStyle(
-                    fontSize: 13,
-                    color: DeckColors.textMuted,
-                  ),
+                  style: TextStyle(fontSize: 13, color: context.fb.muted),
                 ),
               ],
             ),
@@ -256,18 +254,20 @@ class SealedDecksSection extends StatelessWidget {
                   'TOURNAMENT.SEALED_DECKS_COUNT',
                   namedArgs: {'done': '$done', 'total': '$accounts'},
                 ),
-                style: const TextStyle(fontSize: 12, color: TColors.muted),
+                style: TextStyle(fontSize: 12, color: context.fb.muted),
               ),
             ),
           ],
         ),
         for (final s in standings)
-          if (byId[s.player.id] != null) _row(s.rank, byId[s.player.id]!),
+          if (byId[s.player.id] != null)
+            _row(context, s.rank, byId[s.player.id]!),
       ],
     );
   }
 
-  Widget _row(int rank, TournamentPlayer p) {
+  Widget _row(BuildContext context, int rank, TournamentPlayer p) {
+    final fb = context.fb;
     final isSelf = p.hasAccount && p.uid == myUid;
     final String subtitle;
     final String pill;
@@ -285,8 +285,8 @@ class SealedDecksSection extends StatelessWidget {
     return Container(
       constraints: const BoxConstraints(minHeight: 56),
       padding: const EdgeInsets.symmetric(vertical: 6),
-      decoration: const BoxDecoration(
-        border: Border(bottom: BorderSide(color: Color(0xFF34313F))),
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: fb.divider)),
       ),
       child: Row(
         spacing: 10,
@@ -299,10 +299,7 @@ class SealedDecksSection extends StatelessWidget {
               child: Text(
                 sealedPlaceLabel(rank),
                 maxLines: 1,
-                style: const TextStyle(
-                  fontWeight: FontWeight.bold,
-                  color: TColors.muted,
-                ),
+                style: TextStyle(fontWeight: FontWeight.bold, color: fb.muted),
               ),
             ),
           ),
@@ -323,10 +320,7 @@ class SealedDecksSection extends StatelessWidget {
                   subtitle,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 12,
-                    color: DeckColors.textMuted,
-                  ),
+                  style: TextStyle(fontSize: 12, color: fb.muted),
                 ),
               ],
             ),
@@ -339,7 +333,7 @@ class SealedDecksSection extends StatelessWidget {
               border: _greenBorder,
             )
           else if (!p.hasAccount)
-            TPill(pill, border: const Color(0xFF6E6886))
+            TPill(pill, border: fb.divider)
           else
             TPill(
               pill,

@@ -1,13 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:forgebase/utils/deck_format.dart';
+import 'package:forgebase/theme/forge_theme.dart';
 import 'package:forgebase/utils/translate.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 const _gold = Color(0xFFC9A24A);
 const _goldLine = Color(0xFF5E4718);
-const _divider = Color(0xFF2E2C37);
-const _muted = Color(0xFF8F8AA3);
 
 const _team = [
   'Pedro Catelani',
@@ -37,7 +35,7 @@ class AboutPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF17161C),
+      backgroundColor: context.fb.base,
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(24, 20, 24, 48),
@@ -46,20 +44,20 @@ class AboutPage extends StatelessWidget {
             children: [
               _backButton(context),
               const SizedBox(height: 24),
-              _intro(),
-              for (var i = 1; i <= 3; i++) _chapter(i),
-              _quote(),
+              _intro(context),
+              for (var i = 1; i <= 3; i++) _chapter(context, i),
+              _quote(context),
               const SizedBox(height: 28),
-              _sectionLabel('ABOUT.TEAM'),
-              for (final name in _team) _teamRow(name),
+              _sectionLabel(context, 'ABOUT.TEAM'),
+              for (final name in _team) _teamRow(context, name),
               const SizedBox(height: 28),
-              _sectionLabel('ABOUT.LINKS'),
-              for (final link in _links) _linkRow(link.$1, link.$2),
+              _sectionLabel(context, 'ABOUT.LINKS'),
+              for (final link in _links) _linkRow(context, link.$1, link.$2),
               const SizedBox(height: 32),
-              const Center(
+              Center(
                 child: Text(
                   'Fatec São José do Rio Preto',
-                  style: TextStyle(fontSize: 12, color: Color(0xFF6F6A82)),
+                  style: TextStyle(fontSize: 12, color: context.fb.muted),
                 ),
               ),
             ],
@@ -81,15 +79,15 @@ class AboutPage extends StatelessWidget {
           height: 44,
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: const Color(0xFF3A3746)),
+            border: Border.all(color: context.fb.divider),
           ),
-          child: const Icon(Icons.chevron_left, color: DeckColors.textPrimary),
+          child: Icon(Icons.chevron_left, color: context.fb.text),
         ),
       ),
     );
   }
 
-  Widget _intro() {
+  Widget _intro(BuildContext context) {
     return Container(
       padding: const EdgeInsets.only(bottom: 24),
       decoration: const BoxDecoration(
@@ -111,21 +109,21 @@ class AboutPage extends StatelessWidget {
             translate('ABOUT.TITLE'),
             style: GoogleFonts.cinzel(
               fontSize: 34,
-              color: DeckColors.textTitle,
+              color: context.fb.title,
               height: 1.15,
             ),
           ),
           const SizedBox(height: 12),
           Text(
             translate('ABOUT.SUBTITLE'),
-            style: const TextStyle(fontSize: 16, color: Color(0xFFC9C2DE)),
+            style: TextStyle(fontSize: 16, color: context.fb.muted),
           ),
         ],
       ),
     );
   }
 
-  Widget _chapter(int n) {
+  Widget _chapter(BuildContext context, int n) {
     const numerals = ['I', 'II', 'III'];
     return Padding(
       padding: const EdgeInsets.only(top: 28),
@@ -147,21 +145,21 @@ class AboutPage extends StatelessWidget {
                   translate('ABOUT.CH${n}_TITLE'),
                   style: GoogleFonts.cinzel(
                     fontSize: 18,
-                    color: DeckColors.textTitle,
+                    color: context.fb.title,
                   ),
                 ),
                 const SizedBox(height: 4),
                 Text(
                   translate('ABOUT.CH${n}_META'),
-                  style: const TextStyle(fontSize: 12, color: _muted),
+                  style: TextStyle(fontSize: 12, color: context.fb.muted),
                 ),
                 const SizedBox(height: 8),
                 Text(
                   translate('ABOUT.CH${n}_TEXT'),
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 15,
                     height: 1.65,
-                    color: Color(0xFFB9B5C8),
+                    color: context.fb.muted,
                   ),
                 ),
               ],
@@ -172,7 +170,7 @@ class AboutPage extends StatelessWidget {
     );
   }
 
-  Widget _quote() {
+  Widget _quote(BuildContext context) {
     return Container(
       width: double.infinity,
       margin: const EdgeInsets.only(top: 32),
@@ -192,7 +190,7 @@ class AboutPage extends StatelessWidget {
     );
   }
 
-  Widget _sectionLabel(String key) {
+  Widget _sectionLabel(BuildContext context, String key) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: Text(
@@ -202,38 +200,35 @@ class AboutPage extends StatelessWidget {
     );
   }
 
-  Widget _teamRow(String name) {
+  Widget _teamRow(BuildContext context, String name) {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(vertical: 12),
-      decoration: const BoxDecoration(
-        border: Border(bottom: BorderSide(color: _divider)),
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: context.fb.divider)),
       ),
       child: Text(
         name,
-        style: const TextStyle(fontSize: 17, color: DeckColors.textPrimary),
+        style: TextStyle(fontSize: 17, color: context.fb.text),
       ),
     );
   }
 
-  Widget _linkRow(String labelKey, String url) {
+  Widget _linkRow(BuildContext context, String labelKey, String url) {
     return InkWell(
       onTap: () => _launchUrl(url),
       child: Container(
         constraints: const BoxConstraints(minHeight: 52),
         padding: const EdgeInsets.symmetric(vertical: 8),
-        decoration: const BoxDecoration(
-          border: Border(bottom: BorderSide(color: _divider)),
+        decoration: BoxDecoration(
+          border: Border(bottom: BorderSide(color: context.fb.divider)),
         ),
         child: Row(
           children: [
             Expanded(
               child: Text(
                 translate(labelKey),
-                style: const TextStyle(
-                  fontSize: 16,
-                  color: DeckColors.textPrimary,
-                ),
+                style: TextStyle(fontSize: 16, color: context.fb.text),
               ),
             ),
             const Text('↗', style: TextStyle(fontSize: 16, color: _gold)),

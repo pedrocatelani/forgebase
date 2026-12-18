@@ -7,6 +7,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
+import 'package:forgebase/theme/forge_theme.dart';
 import 'package:forgebase/utils/badges.dart';
 import 'package:forgebase/utils/dok_api.dart';
 import 'package:forgebase/utils/language.dart';
@@ -249,10 +250,9 @@ class FirebaseColletion {
 
     docs ??=
         (await _db
-                .collection('decks')
-                .where('user_email', isEqualTo: email)
-                .get(const GetOptions(source: Source.server)))
-            .docs;
+            .collection('decks')
+            .where('user_email', isEqualTo: email)
+            .get(const GetOptions(source: Source.server))).docs;
 
     final profileName = (name ?? user.displayName ?? '').trim();
     final stats = BadgeStats.fromDecks(docs.map((doc) => doc.data()));
@@ -341,7 +341,8 @@ class FirebaseColletion {
             .limit(20)
             .get();
     return [
-      for (final doc in snapshot.docs) PublicProfile.fromMap(doc.id, doc.data()),
+      for (final doc in snapshot.docs)
+        PublicProfile.fromMap(doc.id, doc.data()),
     ].where((profile) => matchesSearch(profile.name, normalized)).toList();
   }
 
@@ -624,6 +625,7 @@ class PublicProfile {
     required this.deckCount,
     required this.sasTop5,
     this.tournamentPoints = 0,
+    this.theme = HouseTheme.padrao,
   });
 
   factory PublicProfile.fromMap(String uid, Map<String, dynamic> data) {
@@ -645,6 +647,7 @@ class PublicProfile {
       deckCount: number(data['deck_count']),
       sasTop5: number(data['sas_top5']),
       tournamentPoints: number(data['tournament_points']),
+      theme: HouseTheme.fromId(data['theme']),
     );
   }
 
@@ -655,6 +658,7 @@ class PublicProfile {
   final int deckCount;
   final int sasTop5;
   final int tournamentPoints;
+  final HouseTheme theme;
 
   BadgeStats get stats => BadgeStats(
     deckCount: deckCount,

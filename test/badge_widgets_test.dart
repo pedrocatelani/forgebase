@@ -5,6 +5,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:forgebase/components/badge_icon.dart';
 import 'package:forgebase/components/featured_badge.dart';
+import 'package:forgebase/theme/forge_theme.dart';
 import 'package:forgebase/utils/badges.dart';
 
 void main() {
@@ -33,6 +34,7 @@ void main() {
         child: Builder(
           builder:
               (context) => MaterialApp(
+                theme: buildTheme(HouseTheme.padrao),
                 localizationsDelegates: context.localizationDelegates,
                 supportedLocales: context.supportedLocales,
                 locale: context.locale,

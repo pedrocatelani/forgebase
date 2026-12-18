@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:forgebase/theme/forge_theme.dart';
 import 'package:forgebase/components/background.dart';
 import 'package:forgebase/components/profile_header.dart';
 import 'package:forgebase/components/tournament_widgets.dart';
@@ -151,7 +152,7 @@ class _TournamentAddPlayerPageState extends State<TournamentAddPlayerPage> {
                         Expanded(
                           child: Text(
                             translate('TOURNAMENT.ADD_PLAYER_TITLE'),
-                            style: titleStyle(20),
+                            style: titleStyle(20, context.fb.title),
                           ),
                         ),
                       ],
@@ -161,13 +162,13 @@ class _TournamentAddPlayerPageState extends State<TournamentAddPlayerPage> {
                     padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
                     child: TabBar(
                       indicator: BoxDecoration(
-                        color: const Color(0xFF8347E6),
+                        color: context.fb.strong,
                         borderRadius: BorderRadius.circular(14),
                       ),
                       indicatorSize: TabBarIndicatorSize.tab,
                       dividerColor: Colors.transparent,
                       labelColor: Colors.white,
-                      unselectedLabelColor: TColors.muted,
+                      unselectedLabelColor: context.fb.muted,
                       labelStyle: const TextStyle(fontWeight: FontWeight.bold),
                       tabs: [
                         Tab(text: translate('TOURNAMENT.TAB_ACCOUNT')),
@@ -196,10 +197,9 @@ class _TournamentAddPlayerPageState extends State<TournamentAddPlayerPage> {
           controller: _search,
           onChanged: _onSearch,
           decoration: tFieldDecoration(
+            context,
             hint: translate('TOURNAMENT.SEARCH_ACCOUNT'),
-          ).copyWith(
-            prefixIcon: const Icon(Icons.search, color: TColors.primary),
-          ),
+          ).copyWith(prefixIcon: Icon(Icons.search, color: context.fb.primary)),
         ),
         const SizedBox(height: 12),
         if (_searching)
@@ -212,12 +212,12 @@ class _TournamentAddPlayerPageState extends State<TournamentAddPlayerPage> {
         else if (results == null)
           Text(
             translate('TOURNAMENT.SEARCH_ACCOUNT_HINT'),
-            style: const TextStyle(color: TColors.muted),
+            style: TextStyle(color: context.fb.muted),
           )
         else if (results.isEmpty)
           Text(
             translate('TOURNAMENT.SEARCH_EMPTY'),
-            style: const TextStyle(color: TColors.muted),
+            style: TextStyle(color: context.fb.muted),
           )
         else
           for (final profile in results) _profileRow(profile),
@@ -230,8 +230,8 @@ class _TournamentAddPlayerPageState extends State<TournamentAddPlayerPage> {
     return Container(
       constraints: const BoxConstraints(minHeight: 56),
       padding: const EdgeInsets.symmetric(vertical: 6),
-      decoration: const BoxDecoration(
-        border: Border(bottom: BorderSide(color: Color(0xFF34313F))),
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: context.fb.divider)),
       ),
       child: Row(
         spacing: 12,
@@ -246,14 +246,14 @@ class _TournamentAddPlayerPageState extends State<TournamentAddPlayerPage> {
           if (present)
             Text(
               translate('TOURNAMENT.ALREADY_IN'),
-              style: const TextStyle(fontSize: 13, color: TColors.muted),
+              style: TextStyle(fontSize: 13, color: context.fb.muted),
             )
           else
             TextButton.icon(
               onPressed: _busy ? null : () => _addAccount(profile),
               style: TextButton.styleFrom(
                 minimumSize: const Size(44, 44),
-                backgroundColor: TColors.chip,
+                backgroundColor: context.fb.btn,
                 foregroundColor: Colors.white,
               ),
               icon: const Icon(Icons.add, size: 18),
@@ -274,7 +274,7 @@ class _TournamentAddPlayerPageState extends State<TournamentAddPlayerPage> {
           children: [
             Text(
               translate('TOURNAMENT.GUEST_HINT'),
-              style: const TextStyle(color: TColors.muted),
+              style: TextStyle(color: context.fb.muted),
             ),
             TextField(
               controller: _guest,
@@ -282,6 +282,7 @@ class _TournamentAddPlayerPageState extends State<TournamentAddPlayerPage> {
               textCapitalization: TextCapitalization.words,
               onChanged: (_) => setState(() {}),
               decoration: tFieldDecoration(
+                context,
                 hint: translate('TOURNAMENT.GUEST_NAME'),
               ),
             ),

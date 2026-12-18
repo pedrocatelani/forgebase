@@ -10,6 +10,7 @@ import 'package:forgebase/components/profile_header.dart';
 import 'package:forgebase/components/sealed_deck_widgets.dart';
 import 'package:forgebase/components/stat_icon.dart';
 import 'package:forgebase/components/tournament_widgets.dart';
+import 'package:forgebase/theme/forge_theme.dart';
 import 'package:forgebase/utils/_firebase_collections.dart';
 import 'package:forgebase/utils/_get_info.dart';
 import 'package:forgebase/utils/badges.dart';
@@ -103,11 +104,15 @@ class _DeckPageState extends State<DeckPage> {
     return Scaffold(
       extendBody: true,
       body: Container(
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [Color(0xFF2B1F4A), Color(0xFF1C1B22), Color(0xFF1C1B22)],
+            colors: [
+              Color.lerp(context.fb.base, context.fb.top, 0.17)!,
+              context.fb.base,
+              context.fb.base,
+            ],
             stops: [0, 0.22, 1],
           ),
         ),
@@ -169,24 +174,24 @@ class _DeckPageState extends State<DeckPage> {
   }
 
   Widget _openOnDok() {
-    const accent = Color(0xFFB692F6);
+    final accent = context.fb.primary;
     return Column(
       children: [
         ElevatedButton(
           onPressed: _launchDok,
           style: ElevatedButton.styleFrom(
             minimumSize: const Size(double.infinity, 56),
-            backgroundColor: const Color(0xFF39364B),
+            backgroundColor: context.fb.btn,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(16),
-              side: const BorderSide(color: accent, width: 1.5),
+              side: BorderSide(color: accent, width: 1.5),
             ),
           ),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             spacing: 10,
             children: [
-              const Icon(Icons.open_in_new, color: accent),
+              Icon(Icons.open_in_new, color: accent),
               Flexible(
                 child: Text(
                   translate('DECK.OPEN_ON_DOK'),
@@ -203,7 +208,7 @@ class _DeckPageState extends State<DeckPage> {
         Text(
           translate('DECK.OPEN_ON_DOK_HINT'),
           textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 13, color: DeckColors.textMuted),
+          style: TextStyle(fontSize: 13, color: context.fb.subtle),
         ),
       ],
     );
@@ -212,7 +217,7 @@ class _DeckPageState extends State<DeckPage> {
   Widget _sectionTitle(String key) {
     return Text(
       translate(key),
-      style: GoogleFonts.cinzel(fontSize: 16, color: DeckColors.textTitle),
+      style: GoogleFonts.cinzel(fontSize: 16, color: context.fb.title),
     );
   }
 
@@ -248,7 +253,7 @@ class _DeckPageState extends State<DeckPage> {
                       '${deck['name'] ?? ''}',
                       style: GoogleFonts.cinzel(
                         fontSize: 17,
-                        color: DeckColors.textTitle,
+                        color: context.fb.title,
                       ),
                     ),
                   ),
@@ -258,9 +263,9 @@ class _DeckPageState extends State<DeckPage> {
               const SizedBox(height: 4),
               Text(
                 formatExpansion('${deck['expansion'] ?? ''}'),
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 12,
-                  color: DeckColors.textMuted,
+                  color: context.fb.subtle,
                 ),
               ),
               const SizedBox(height: 4),
@@ -269,10 +274,10 @@ class _DeckPageState extends State<DeckPage> {
               else
                 Row(
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.person_outline,
                       size: 14,
-                      color: DeckColors.textMuted,
+                      color: context.fb.subtle,
                     ),
                     const SizedBox(width: 4),
                     Expanded(
@@ -280,9 +285,9 @@ class _DeckPageState extends State<DeckPage> {
                         ownerText,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12,
-                          color: DeckColors.textMuted,
+                          color: context.fb.subtle,
                         ),
                       ),
                     ),
@@ -410,9 +415,9 @@ class _DeckPageState extends State<DeckPage> {
                     ),
                     Text(
                       info,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12,
-                        color: DeckColors.textMuted,
+                        color: context.fb.subtle,
                       ),
                     ),
                   ],
@@ -449,7 +454,7 @@ class _DeckPageState extends State<DeckPage> {
         excludeSemantics: true,
         onTap: () => openPlayer(context, ownerUid),
         child: Material(
-          color: const Color(0xFF39364B),
+          color: context.fb.btn,
           borderRadius: BorderRadius.circular(22),
           child: InkWell(
             borderRadius: BorderRadius.circular(22),
@@ -474,10 +479,10 @@ class _DeckPageState extends State<DeckPage> {
                         ),
                       ),
                     ),
-                    const Icon(
+                    Icon(
                       Icons.chevron_right,
                       size: 18,
-                      color: Color(0xFFB692F6),
+                      color: context.fb.primary,
                     ),
                   ],
                 ),
@@ -522,17 +527,17 @@ class _DeckPageState extends State<DeckPage> {
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
-        color: DeckColors.surfaceSunken,
+        color: context.fb.sunken,
         borderRadius: BorderRadius.circular(12),
       ),
       child: Row(
         children: [
-          const Icon(Icons.info_outline, size: 16, color: DeckColors.textMuted),
+          Icon(Icons.info_outline, size: 16, color: context.fb.subtle),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
               translate('DECK.REBUILD_HINT'),
-              style: const TextStyle(fontSize: 12, color: DeckColors.textMuted),
+              style: TextStyle(fontSize: 12, color: context.fb.subtle),
             ),
           ),
         ],
@@ -540,11 +545,7 @@ class _DeckPageState extends State<DeckPage> {
     );
   }
 
-  Widget _term(
-    String value,
-    String labelKey, {
-    Color color = DeckColors.textPrimary,
-  }) {
+  Widget _term(String value, String labelKey, {Color? color}) {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -553,12 +554,12 @@ class _DeckPageState extends State<DeckPage> {
           style: TextStyle(
             fontSize: 22,
             fontWeight: FontWeight.bold,
-            color: color,
+            color: color ?? context.fb.text,
           ),
         ),
         Text(
           translate(labelKey),
-          style: const TextStyle(fontSize: 11, color: DeckColors.textMuted),
+          style: TextStyle(fontSize: 11, color: context.fb.subtle),
         ),
       ],
     );
@@ -569,7 +570,7 @@ class _DeckPageState extends State<DeckPage> {
       padding: const EdgeInsets.symmetric(horizontal: 10),
       child: Text(
         symbol,
-        style: const TextStyle(fontSize: 20, color: DeckColors.textMuted),
+        style: TextStyle(fontSize: 20, color: context.fb.subtle),
       ),
     );
   }
@@ -585,7 +586,7 @@ class _DeckPageState extends State<DeckPage> {
           width: double.infinity,
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
           decoration: BoxDecoration(
-            color: DeckColors.surface,
+            color: context.fb.surface,
             borderRadius: BorderRadius.circular(16),
           ),
           child: FittedBox(
@@ -627,16 +628,13 @@ class _DeckPageState extends State<DeckPage> {
                         style: GoogleFonts.cinzel(
                           fontSize: 26,
                           fontWeight: FontWeight.bold,
-                          color: DeckColors.ink,
+                          color: context.fb.ink,
                           height: 1.1,
                         ),
                       ),
                       Text(
                         translate(StatTrait.sas.labelKey),
-                        style: const TextStyle(
-                          fontSize: 11,
-                          color: DeckColors.ink,
-                        ),
+                        style: TextStyle(fontSize: 11, color: context.fb.ink),
                       ),
                     ],
                   ),
@@ -655,7 +653,7 @@ class _DeckPageState extends State<DeckPage> {
                 formatStat(context, percentile, decimals: 1),
               ],
             ),
-            style: const TextStyle(fontSize: 12, color: DeckColors.textMuted),
+            style: TextStyle(fontSize: 12, color: context.fb.subtle),
           ),
         ],
       ],
@@ -682,7 +680,14 @@ class _DeckPageState extends State<DeckPage> {
           child: Stack(
             children: [
               Positioned.fill(
-                child: CustomPaint(painter: _RadarPainter(values, radius)),
+                child: CustomPaint(
+                  painter: _RadarPainter(
+                    values,
+                    radius,
+                    context.fb.divider,
+                    context.fb.primary,
+                  ),
+                ),
               ),
               for (var i = 0; i < traits.length; i++)
                 _radarLabel(
@@ -738,7 +743,7 @@ class _DeckPageState extends State<DeckPage> {
           ),
           maxLines: 1,
           softWrap: false,
-          style: const TextStyle(fontSize: 11, color: DeckColors.textPrimary),
+          style: TextStyle(fontSize: 11, color: context.fb.text),
         ),
       ),
     );
@@ -781,7 +786,7 @@ class _DeckPageState extends State<DeckPage> {
     return Container(
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-        color: DeckColors.surface,
+        color: context.fb.surface,
         borderRadius: BorderRadius.circular(16),
       ),
       child: Theme(
@@ -795,7 +800,7 @@ class _DeckPageState extends State<DeckPage> {
           ),
           subtitle: Text(
             translate('DECK.CARDS_IN_HOUSE', args: ['${cards.length}']),
-            style: const TextStyle(fontSize: 12, color: DeckColors.textMuted),
+            style: TextStyle(fontSize: 12, color: context.fb.subtle),
           ),
           childrenPadding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
           expandedCrossAxisAlignment: CrossAxisAlignment.start,
@@ -837,10 +842,10 @@ class _DeckPageState extends State<DeckPage> {
         bonuses.add(
           Text(
             '×$count',
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 11,
               fontWeight: FontWeight.bold,
-              color: DeckColors.textPrimary,
+              color: context.fb.text,
             ),
           ),
         );
@@ -879,10 +884,7 @@ class _DeckPageState extends State<DeckPage> {
                 title,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  fontSize: 13,
-                  color: DeckColors.textPrimary,
-                ),
+                style: TextStyle(fontSize: 13, color: context.fb.text),
               ),
             ),
             for (final m in marks)
@@ -910,12 +912,12 @@ class _DeckPageState extends State<DeckPage> {
                 ),
               ),
             if (hasImage)
-              const Padding(
+              Padding(
                 padding: EdgeInsets.only(left: 8),
                 child: Icon(
                   Icons.image_outlined,
                   size: 16,
-                  color: DeckColors.textMuted,
+                  color: context.fb.subtle,
                 ),
               ),
             if (bonuses.isNotEmpty)
@@ -940,7 +942,7 @@ class _DeckPageState extends State<DeckPage> {
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 12),
       decoration: BoxDecoration(
-        color: DeckColors.surface,
+        color: context.fb.surface,
         borderRadius: BorderRadius.circular(16),
       ),
       child: Row(
@@ -960,9 +962,9 @@ class _DeckPageState extends State<DeckPage> {
                   ),
                   Text(
                     translate(trait.labelKey),
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 11,
-                      color: DeckColors.textMuted,
+                      color: context.fb.subtle,
                     ),
                   ),
                 ],
@@ -990,14 +992,14 @@ class _DeckPageState extends State<DeckPage> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14),
       decoration: BoxDecoration(
-        color: DeckColors.surface,
+        color: context.fb.surface,
         borderRadius: BorderRadius.circular(16),
       ),
       child: Column(
         children: [
           for (var i = 0; i < traits.length; i++) ...[
             if (i > 0)
-              const Divider(height: 1, thickness: 1, color: Color(0xFF2E2C37)),
+              Divider(height: 1, thickness: 1, color: context.fb.divider),
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 10),
               child: Row(
@@ -1014,9 +1016,9 @@ class _DeckPageState extends State<DeckPage> {
                         ),
                         Text(
                           translate(traits[i].category.labelKey),
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 11,
-                            color: Color(0xFF8F8AA3),
+                            color: context.fb.muted,
                           ),
                         ),
                       ],
@@ -1044,9 +1046,11 @@ class _DeckPageState extends State<DeckPage> {
 }
 
 class _RadarPainter extends CustomPainter {
-  _RadarPainter(this.values, this.radius);
+  _RadarPainter(this.values, this.radius, this.guide, this.accent);
   final List<double> values;
   final double radius;
+  final Color guide;
+  final Color accent;
 
   Offset _point(Offset center, int i, double r) {
     final angle = -pi / 2 + i * pi / 3;
@@ -1064,9 +1068,9 @@ class _RadarPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final center = Offset(size.width / 2, size.height / 2);
     final guides = [
-      (1 / 3, const Color(0xFF34313F), 1.0),
-      (2 / 3, const Color(0xFF34313F), 1.0),
-      (1.0, const Color(0xFF44404F), 1.2),
+      (1 / 3, guide, 1.0),
+      (2 / 3, guide, 1.0),
+      (1.0, guide, 1.2),
     ];
     for (final (fraction, color, width) in guides) {
       canvas.drawPath(
@@ -1083,13 +1087,13 @@ class _RadarPainter extends CustomPainter {
       shape,
       Paint()
         ..style = PaintingStyle.fill
-        ..color = const Color(0xFFB692F6).withValues(alpha: 0.28),
+        ..color = accent.withValues(alpha: 0.28),
     );
     canvas.drawPath(
       shape,
       Paint()
         ..style = PaintingStyle.stroke
-        ..color = const Color(0xFFB692F6)
+        ..color = accent
         ..strokeWidth = 2.2
         ..strokeJoin = StrokeJoin.round,
     );
@@ -1097,5 +1101,8 @@ class _RadarPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_RadarPainter old) =>
-      old.radius != radius || old.values != values;
+      old.radius != radius ||
+      old.values != values ||
+      old.guide != guide ||
+      old.accent != accent;
 }

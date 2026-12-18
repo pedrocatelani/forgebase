@@ -1,5 +1,6 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:forgebase/theme/forge_theme.dart';
 import 'package:forgebase/components/background.dart';
 import 'package:forgebase/components/crystal_nav_bar.dart';
 import 'package:forgebase/components/sealed_deck_widgets.dart';
@@ -135,13 +136,13 @@ class _TournamentsPageState extends State<TournamentsPage> {
                           children: [
                             Text(
                               translate('TOURNAMENT.TITLE'),
-                              style: titleStyle(24),
+                              style: titleStyle(24, context.fb.title),
                             ),
                             Text(
                               translate('TOURNAMENT.SUBTITLE'),
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 14,
-                                color: TColors.muted,
+                                color: context.fb.muted,
                               ),
                             ),
                           ],
@@ -213,7 +214,7 @@ class _TournamentsPageState extends State<TournamentsPage> {
         child: Text(
           translate('TOURNAMENT.EMPTY'),
           textAlign: TextAlign.center,
-          style: const TextStyle(color: TColors.muted),
+          style: TextStyle(color: context.fb.muted),
         ),
       );
     }
@@ -274,13 +275,10 @@ class _TournamentsPageState extends State<TournamentsPage> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   spacing: 4,
                   children: [
-                    Text(t.name, style: titleStyle(16)),
+                    Text(t.name, style: titleStyle(16, context.fb.title)),
                     Text(
                       _subtitle(t),
-                      style: const TextStyle(
-                        fontSize: 13,
-                        color: TColors.muted,
-                      ),
+                      style: TextStyle(fontSize: 13, color: context.fb.muted),
                     ),
                   ],
                 ),
@@ -295,13 +293,13 @@ class _TournamentsPageState extends State<TournamentsPage> {
                         'TOURNAMENT.ROUND_PILL',
                         namedArgs: {'n': '${t.currentRound}'},
                       ),
-                      background: const Color(0xFF8347E6),
+                      background: context.fb.strong,
                       foreground: Colors.white,
                     )
                   else if (t.isOpen)
                     TPill(
                       translate('TOURNAMENT.PILL_OPEN'),
-                      border: const Color(0xFF6E6886),
+                      border: context.fb.divider,
                     )
                   else if (points != null)
                     TPill(
@@ -310,12 +308,12 @@ class _TournamentsPageState extends State<TournamentsPage> {
                         namedArgs: {'n': '$points'},
                       ),
                       background: TColors.gold,
-                      foreground: TColors.bg,
+                      foreground: context.fb.base,
                     )
                   else
                     TPill(
                       translate('TOURNAMENT.PILL_FINISHED'),
-                      border: const Color(0xFF6E6886),
+                      border: context.fb.divider,
                     ),
                   if (t.sealed)
                     TPill(
@@ -361,7 +359,7 @@ class _TournamentsPageState extends State<TournamentsPage> {
       constraints: const BoxConstraints(minHeight: 44),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
-        color: TColors.chip,
+        color: context.fb.btn,
         borderRadius: BorderRadius.circular(12),
       ),
       child: Row(

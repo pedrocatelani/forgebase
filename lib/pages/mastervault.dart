@@ -3,6 +3,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:forgebase/theme/forge_theme.dart';
 import 'package:forgebase/utils/_firebase_collections.dart';
 import 'package:forgebase/utils/dok_api.dart';
 import 'package:forgebase/utils/tournaments.dart';
@@ -224,12 +225,7 @@ class _MasterVaultState extends State<MasterVault> {
                         child: ElevatedButton(
                           onPressed: () => _close(idDeck),
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color.fromARGB(
-                              255,
-                              138,
-                              16,
-                              159,
-                            ),
+                            backgroundColor: context.fb.action,
                             foregroundColor: Colors.white,
                             padding: const EdgeInsets.symmetric(vertical: 15),
                             shape: RoundedRectangleBorder(
@@ -254,7 +250,7 @@ class _MasterVaultState extends State<MasterVault> {
         ],
       ),
       floatingActionButton: FloatingActionButton(
-        backgroundColor: const Color.fromARGB(255, 164, 19, 255),
+        backgroundColor: context.fb.strong,
         onPressed: () async {
           if (_isSavingDeck) {
             return;

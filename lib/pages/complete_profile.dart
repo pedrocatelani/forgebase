@@ -3,6 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:forgebase/components/background.dart';
 import 'package:forgebase/components/password_field.dart';
+import 'package:forgebase/theme/forge_theme.dart';
 import 'package:forgebase/utils/_auth_services.dart';
 import 'package:forgebase/utils/language.dart';
 import 'package:forgebase/utils/translate.dart';
@@ -123,7 +124,7 @@ class _CompleteProfilePageState extends State<CompleteProfilePage> {
                     if (email.isNotEmpty)
                       Text(
                         email,
-                        style: const TextStyle(color: Color(0xFFB692F6)),
+                        style: TextStyle(color: context.fb.primary),
                       ),
                     TextField(
                       controller: _txtName,

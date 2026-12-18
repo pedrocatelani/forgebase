@@ -4,6 +4,7 @@ import 'package:forgebase/components/badge_icon.dart';
 import 'package:forgebase/components/crystal_nav_bar.dart';
 import 'package:forgebase/components/sealed_deck_widgets.dart';
 import 'package:forgebase/components/tournament_widgets.dart';
+import 'package:forgebase/theme/forge_theme.dart';
 import 'package:forgebase/utils/badges.dart';
 import 'package:forgebase/utils/tournaments.dart';
 import 'package:forgebase/utils/translate.dart';
@@ -157,7 +158,7 @@ class _QRScannerScreenState extends State<QRScannerScreen> {
             TextButton(
               style: FilledButton.styleFrom(
                 padding: EdgeInsets.symmetric(horizontal: 25, vertical: 8),
-                backgroundColor: const Color.fromARGB(255, 138, 16, 159),
+                backgroundColor: context.fb.action,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(16),
                 ),
@@ -180,7 +181,7 @@ class _QRScannerScreenState extends State<QRScannerScreen> {
             TextButton(
               style: FilledButton.styleFrom(
                 padding: EdgeInsets.symmetric(horizontal: 25, vertical: 8),
-                backgroundColor: const Color.fromARGB(255, 138, 16, 159),
+                backgroundColor: context.fb.action,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(16),
                 ),
@@ -228,7 +229,7 @@ class _QRScannerScreenState extends State<QRScannerScreen> {
               child: Text(translate('COMMON.RETURN')),
               style: FilledButton.styleFrom(
                 padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                backgroundColor: const Color.fromARGB(255, 138, 16, 159),
+                backgroundColor: context.fb.action,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(30),
                 ),
@@ -251,7 +252,7 @@ class _QRScannerScreenState extends State<QRScannerScreen> {
               child: Text(translate('COMMON.ADD')),
               style: FilledButton.styleFrom(
                 padding: EdgeInsets.symmetric(horizontal: 25, vertical: 8),
-                backgroundColor: const Color.fromARGB(255, 138, 16, 159),
+                backgroundColor: context.fb.action,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(30),
                 ),
@@ -267,11 +268,14 @@ class _QRScannerScreenState extends State<QRScannerScreen> {
 
   Widget _sealedHeader(SealedScanArgs sealed) {
     return Container(
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [Color(0xE61C1B22), Color(0x001C1B22)],
+          colors: [
+            context.fb.base.withValues(alpha: 0.9),
+            context.fb.base.withValues(alpha: 0),
+          ],
         ),
       ),
       child: SafeArea(
@@ -289,24 +293,24 @@ class _QRScannerScreenState extends State<QRScannerScreen> {
                   children: [
                     Text(
                       translate('TOURNAMENT.SEALED_SCAN_TITLE'),
-                      style: titleStyle(18),
+                      style: titleStyle(18, context.fb.title),
                     ),
                     Text(
                       translate(
                         'TOURNAMENT.SEALED_SCAN_SUBTITLE',
                         namedArgs: {'name': sealed.name},
                       ),
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 13,
-                        color: TColors.muted,
+                        color: context.fb.muted,
                       ),
                     ),
                     const SizedBox(height: 6),
                     Text(
                       translate('TOURNAMENT.SEALED_SCAN_HINT'),
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 13,
-                        color: TColors.muted,
+                        color: context.fb.muted,
                       ),
                     ),
                   ],
@@ -355,7 +359,7 @@ class _QRScannerScreenState extends State<QRScannerScreen> {
       style: FilledButton.styleFrom(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(25)),
         padding: EdgeInsets.symmetric(horizontal: 10, vertical: 15),
-        backgroundColor: const Color.fromARGB(255, 138, 16, 159),
+        backgroundColor: context.fb.action,
       ),
       onPressed: _showIdDialog,
       icon: Icon(Icons.edit),

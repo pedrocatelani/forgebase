@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:forgebase/theme/forge_theme.dart';
 import 'package:forgebase/components/background.dart';
 import 'package:forgebase/pages/admin_feedbacks.dart';
 import 'package:forgebase/utils/_firebase_collections.dart';
@@ -151,7 +152,7 @@ class _AdminFeedbackDetailPageState extends State<AdminFeedbackDetailPage> {
         children: [
           Text(
             translate(labelKey),
-            style: const TextStyle(fontSize: 13, color: Color(0xFFB7B2C6)),
+            style: TextStyle(fontSize: 13, color: context.fb.muted),
           ),
           Text(value, style: const TextStyle(fontSize: 13)),
         ],
@@ -175,7 +176,7 @@ class _AdminFeedbackDetailPageState extends State<AdminFeedbackDetailPage> {
           children: [
             Text(
               translate('FEEDBACK.LOAD_ERROR'),
-              style: const TextStyle(color: Color(0xFFB7B2C6)),
+              style: TextStyle(color: context.fb.muted),
             ),
             OutlinedButton(
               onPressed: _load,
@@ -204,8 +205,7 @@ class _AdminFeedbackDetailPageState extends State<AdminFeedbackDetailPage> {
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
               decoration: BoxDecoration(
                 color: isNew ? const Color(0xFFFFB800) : null,
-                border:
-                    isNew ? null : Border.all(color: const Color(0xFF6E6A80)),
+                border: isNew ? null : Border.all(color: context.fb.divider),
                 borderRadius: BorderRadius.circular(10),
               ),
               child: Text(
@@ -215,8 +215,7 @@ class _AdminFeedbackDetailPageState extends State<AdminFeedbackDetailPage> {
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w700,
-                  color:
-                      isNew ? const Color(0xFF1C1B22) : const Color(0xFFD4CFE2),
+                  color: isNew ? context.fb.base : context.fb.muted,
                 ),
               ),
             ),
@@ -225,7 +224,7 @@ class _AdminFeedbackDetailPageState extends State<AdminFeedbackDetailPage> {
         Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: const Color(0xFF2A2930),
+            color: context.fb.surface,
             borderRadius: BorderRadius.circular(18),
           ),
           child: Column(
@@ -236,7 +235,7 @@ class _AdminFeedbackDetailPageState extends State<AdminFeedbackDetailPage> {
                 children: [
                   CircleAvatar(
                     radius: 22,
-                    backgroundColor: const Color(0xFF39364B),
+                    backgroundColor: context.fb.btn,
                     backgroundImage:
                         _authorImage != null
                             ? MemoryImage(_authorImage!)
@@ -249,9 +248,9 @@ class _AdminFeedbackDetailPageState extends State<AdminFeedbackDetailPage> {
                         _authorImage == null
                             ? Text(
                               _initials(name, email),
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontWeight: FontWeight.w700,
-                                color: Color(0xFFB692F6),
+                                color: context.fb.primary,
                               ),
                             )
                             : null,
@@ -271,9 +270,9 @@ class _AdminFeedbackDetailPageState extends State<AdminFeedbackDetailPage> {
                           ),
                         Text(
                           email,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 13,
-                            color: Color(0xFFB7B2C6),
+                            color: context.fb.muted,
                           ),
                         ),
                       ],
@@ -282,10 +281,10 @@ class _AdminFeedbackDetailPageState extends State<AdminFeedbackDetailPage> {
                   IconButton(
                     tooltip: translate('FEEDBACK.COPY_EMAIL'),
                     onPressed: () => _copyEmail(email),
-                    icon: const Icon(
+                    icon: Icon(
                       Icons.copy_outlined,
                       size: 20,
-                      color: Color(0xFFB692F6),
+                      color: context.fb.primary,
                     ),
                   ),
                 ],
@@ -314,10 +313,10 @@ class _AdminFeedbackDetailPageState extends State<AdminFeedbackDetailPage> {
           children: [
             Text(
               translate('FEEDBACK.MESSAGE'),
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w500,
-                color: Color(0xFFB692F6),
+                color: context.fb.primary,
                 letterSpacing: 0.5,
               ),
             ),
@@ -325,15 +324,15 @@ class _AdminFeedbackDetailPageState extends State<AdminFeedbackDetailPage> {
               width: double.infinity,
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: const Color(0xFF2A2930),
+                color: context.fb.surface,
                 borderRadius: BorderRadius.circular(18),
               ),
               child: SelectableText(
                 (data['message'] ?? '').toString(),
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 15,
                   height: 1.5,
-                  color: Color(0xFFECE8F5),
+                  color: context.fb.text,
                 ),
               ),
             ),
@@ -343,7 +342,7 @@ class _AdminFeedbackDetailPageState extends State<AdminFeedbackDetailPage> {
           onPressed: _isUpdating ? null : _toggleStatus,
           style: ElevatedButton.styleFrom(
             minimumSize: const Size(double.infinity, 60),
-            backgroundColor: const Color(0xFF8A109F),
+            backgroundColor: context.fb.action,
             foregroundColor: Colors.white,
           ),
           child: Row(
@@ -381,7 +380,7 @@ class _AdminFeedbackDetailPageState extends State<AdminFeedbackDetailPage> {
           style: OutlinedButton.styleFrom(
             minimumSize: const Size(double.infinity, 52),
             foregroundColor: Colors.white,
-            side: const BorderSide(color: Color(0xFF6E6A80)),
+            side: BorderSide(color: context.fb.divider),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(18),
             ),

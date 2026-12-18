@@ -4,6 +4,7 @@ import 'package:carousel_slider/carousel_slider.dart';
 import 'package:flutter/material.dart';
 import 'package:forgebase/components/background.dart';
 import 'package:forgebase/components/password_field.dart';
+import 'package:forgebase/theme/forge_theme.dart';
 import 'package:forgebase/utils/_auth_services.dart';
 import 'package:forgebase/utils/language.dart';
 import 'package:forgebase/utils/translate.dart';
@@ -319,12 +320,7 @@ class _RegisterPageState extends State<RegisterPage> {
                                     _showInstructions = false;
                                   }),
                               style: ElevatedButton.styleFrom(
-                                backgroundColor: const Color.fromARGB(
-                                  255,
-                                  138,
-                                  16,
-                                  159,
-                                ),
+                                backgroundColor: context.fb.action,
                                 foregroundColor: Colors.white,
                                 padding: const EdgeInsets.symmetric(
                                   vertical: 15,

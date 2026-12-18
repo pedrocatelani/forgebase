@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:forgebase/components/tournament_widgets.dart';
-import 'package:forgebase/utils/deck_format.dart';
+import 'package:forgebase/theme/forge_theme.dart';
 import 'package:forgebase/utils/translate.dart';
 import 'package:forgebase/utils/tournaments.dart';
 
@@ -43,16 +43,12 @@ class MatchStatusPill extends StatelessWidget {
     if (hasGuest) {
       return TPill(
         translate('TOURNAMENT.STATUS_ORGANIZER'),
-        background: const Color(0xFF25232D),
-        foreground: const Color(0xFFD9D7E3),
-        border: const Color(0xFF6E6886),
+        border: context.fb.divider,
       );
     }
     return TPill(
       translate('TOURNAMENT.STATUS_PLAYING'),
-      background: const Color(0xFF25232D),
-      foreground: const Color(0xFFD9D7E3),
-      border: const Color(0xFF6E6886),
+      border: context.fb.divider,
     );
   }
 }
@@ -83,9 +79,10 @@ class MatchCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final fb = context.fb;
     final decided = match.isConfirmed || match.isReported;
     return TCard(
-      borderColor: mine ? TColors.primary : DeckColors.ink,
+      borderColor: mine ? fb.primary : fb.ink,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: 10,
@@ -102,7 +99,7 @@ class MatchCard extends StatelessWidget {
                     fontSize: 12,
                     fontWeight: FontWeight.bold,
                     letterSpacing: 1,
-                    color: mine ? TColors.primary : TColors.muted,
+                    color: mine ? fb.primary : fb.muted,
                   ),
                 ),
               ),
@@ -133,9 +130,12 @@ class MatchCard extends StatelessWidget {
                     alignEnd: false,
                   ),
                 ),
-                const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                  child: Text('×', style: TextStyle(color: TColors.muted)),
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 4,
+                  ),
+                  child: Text('×', style: TextStyle(color: fb.muted)),
                 ),
                 Expanded(
                   child: _Side(
@@ -192,22 +192,19 @@ class _Side extends StatelessWidget {
           ),
         ),
         if (p != null && !p.hasAccount)
-          TPill(
-            translate('TOURNAMENT.NO_ACCOUNT'),
-            border: const Color(0xFF6E6886),
-          ),
+          TPill(translate('TOURNAMENT.NO_ACCOUNT'), border: context.fb.divider),
         if (!sealed && p != null && p.hasDeck)
           Text(
             '${p.deckName} · SAS ${p.deckSas.round()}',
             textAlign: alignEnd ? TextAlign.end : TextAlign.start,
-            style: const TextStyle(fontSize: 12, color: DeckColors.textMuted),
+            style: TextStyle(fontSize: 12, color: context.fb.muted),
           ),
         if (keys != null) TKeys(keys!),
         if (winner)
           TPill(
             translate('TOURNAMENT.WON'),
             background: TColors.gold,
-            foreground: TColors.bg,
+            foreground: context.fb.base,
           ),
       ],
     );

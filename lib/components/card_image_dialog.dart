@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:forgebase/utils/deck_format.dart';
+import 'package:forgebase/theme/forge_theme.dart';
 import 'package:forgebase/utils/translate.dart';
 import 'package:google_fonts/google_fonts.dart';
 
@@ -46,15 +46,13 @@ class _CardImageDialog extends StatelessWidget {
                           (context, error, stack) => Container(
                             padding: const EdgeInsets.all(24),
                             decoration: BoxDecoration(
-                              color: DeckColors.surface,
+                              color: context.fb.surface,
                               borderRadius: BorderRadius.circular(16),
                             ),
                             child: Text(
                               translate('DECK.CARD_IMAGE_ERROR'),
                               textAlign: TextAlign.center,
-                              style: const TextStyle(
-                                color: DeckColors.textPrimary,
-                              ),
+                              style: TextStyle(color: context.fb.text),
                             ),
                           ),
                     ),
@@ -66,7 +64,7 @@ class _CardImageDialog extends StatelessWidget {
                   textAlign: TextAlign.center,
                   style: GoogleFonts.cinzel(
                     fontSize: 16,
-                    color: DeckColors.textTitle,
+                    color: context.fb.title,
                   ),
                 ),
               ],
